@@ -1,7 +1,7 @@
-import { useCallback, useMemo } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import ResidencyRow from './components/ResidencyRow'
-import { TransitionGroup } from 'react-transition-group'
-import { Button, Collapse } from '@mui/material'
+import HighRiskQuestions from './components/HighRiskQuestions'
+import { Button } from '@mui/material'
 import { yupResolver } from '@hookform/resolvers/yup'
 import { useFieldArray, useForm, useWatch } from 'react-hook-form'
 import countriesData from '../data/countries.json'
@@ -41,8 +41,10 @@ const CRS = () => {
     otherResidenceRightsCountry: "",
     spentMoreThan90DaysInOtherJurisdictionLastYear: null,
     spentMoreThan90DaysCountry: '',
+    add90DaysJurisidictionCountryAsCountryOfTaxResidence: null,
     reasonForNotAdding90DaysJurisidictionCountryAsCountryOfTaxResidence: '',
     jurisdictionFiledIncomeTaxReturnsPreviousYear: '',
+    addPreviousPersonalIncomeTaxJurisdictionCountryAsCountryOfTaxResidence: null,
     reasonForNotAddingPreviousPersonalIncomeTaxJurisdictionCountryAsCountryOfTaxResidence: '',
     indiciaCountryDetails: {
       personalIndicia: null,
@@ -69,6 +71,9 @@ const CRS = () => {
 
   const countries = countriesData
 
+  const [showMaxCountriesMessage, setShowMaxCountriesMessage] = useState(false)
+
+
   const countryOfTaxResidence = useWatch({ control, name: 'taxResidencies' }) || []
 
 
@@ -89,7 +94,23 @@ const CRS = () => {
     append(createCountryResidence())
   }, [append, fields.length])
 
+  const appendCountryIfMissing = useCallback((countryCode) => {
+    if (!countryCode || taxResidenceCodes.includes(countryCode)) {
+      return true
+    }
+
+    if (fields.length >= MAX_COUNTRIES) {
+      setShowMaxCountriesMessage(true)
+      return false
+    }
+
+    setShowMaxCountriesMessage(false)
+    append(createCountryResidence(countryCode))
+    return true
+  }, [append, fields.length, taxResidenceCodes])
+
   const onSubmit = (values) => {
+    setShowMaxCountriesMessage(false)
     console.log("submitting...", values)
   }
 
@@ -112,34 +133,34 @@ const CRS = () => {
         id="crs-self-certification-form"
       >
         <div style={{ display: "flex", flexDirection: 'column', gap: '24px' }}>
-          <TransitionGroup component={null}>
-            {fields.map((item, index) => (
-              <Collapse
-                key={item.id}
-                timeout={350}
-                mountOnEnter
-                unmountOnExit
-              >
-                <ResidencyRow
-                  index={index}
-                  control={control}
-                  setValue={setValue}
-                  trigger={trigger}
-                  canRemove={fields.length > 1}
-                  onRemove={remove}
-                  countries={countries}
-                  selectedCountryCodes={taxResidenceCodes}
-                />
-              </Collapse>
-            ))}
-          </TransitionGroup>
-        </div>
+          {fields.map((item, index) => (
+            <ResidencyRow
+              key={item.id}
+              index={index}
+              control={control}
+              setValue={setValue}
+              trigger={trigger}
+              canRemove={fields.length > 1}
+              onRemove={remove}
+              countries={countries}
+              selectedCountryCodes={taxResidenceCodes}
+            />
+          ))}
 
-        {fields?.length < MAX_COUNTRIES && (
-          <div style={{ display: 'flex', justifyContent: 'center', marginTop: '16px' }}>
-            <Button variant='contained' type="button" onClick={appendEmptyCountry}>Add Country</Button>
-          </div>
-        )}
+          {fields?.length < MAX_COUNTRIES && (
+            <div style={{ display: 'flex', justifyContent: 'center', marginTop: '16px' }}>
+              <Button variant='contained' type="button" onClick={appendEmptyCountry}>Add Country</Button>
+            </div>
+          )}
+
+          <HighRiskQuestions
+            control={control}
+            setValue={setValue}
+            countries={countries}
+            selectedCountryCodes={taxResidenceCodes}
+            onAddCountry={appendCountryIfMissing}
+          />
+        </div>
 
 
       </form>
@@ -156,6 +177,12 @@ const CRS = () => {
           borderTop: '1px solid #eee',
         }}
       >
+
+        {showMaxCountriesMessage && (
+          <div style={{ color: 'red', background: '#FF7F7F', borderRadius: '8px', padding: '12px', marginBottom: '24px' }}>
+            Only five countries can be added as Country(ies) of Tax Residence
+          </div>
+        )}
 
         <Button
           variant="contained"

@@ -1,9 +1,5 @@
 # User Story 1
 
-## 
-
-# User Story 2
-
 ## As a system, for High Risk Countries flow, if any of the mentioned countries is completed as country of tax residence, the below logic will be activated
 
 ### Journey 
@@ -51,7 +47,7 @@
                 - If the client answers this question as Yes, the system will add automatically the country to the countries of tax residence. If the client answers this question as No, the field "Account Holder Reasonable Explanation related to the country(ies) of Tax Residence" will be enabled  
 
 
-# User story 3
+# User story 2
 ## As a user, If I click on "Review CRS Self certification form" and one of the CRS Indicia are not completed as a country of tax residence, then a mandatory question needs to be populated to the client for each missing country
 
 ### Journey

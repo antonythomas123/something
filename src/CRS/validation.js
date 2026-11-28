@@ -67,7 +67,87 @@ export const createCrsSchema = () => {
         },
     )
 
-    return yup.object({
-        taxResidencies: yup.array().min(1, "At least one country is required").required("At least one country is required").of(taxResidenciesSchema)
+    const schema = yup.object({
+        taxResidencies: yup.array().min(1, "At least one country is required").required("At least one country is required").of(taxResidenciesSchema),
+        holdsResidenceRightsInOtherJurisdiction: optionalBoolean(),
+        otherResidenceRightsCountry: optionalString(),
+        spentMoreThan90DaysInOtherJurisdictionLastYear: optionalBoolean(),
+        spentMoreThan90DaysCountry: optionalString(),
+        add90DaysJurisidictionCountryAsCountryOfTaxResidence: optionalBoolean(),
+        reasonForNotAdding90DaysJurisidictionCountryAsCountryOfTaxResidence: optionalString(),
+        jurisdictionFiledIncomeTaxReturnsPreviousYear: optionalString(),
+        addPreviousPersonalIncomeTaxJurisdictionCountryAsCountryOfTaxResidence: optionalBoolean(),
+        reasonForNotAddingPreviousPersonalIncomeTaxJurisdictionCountryAsCountryOfTaxResidence: optionalString(),
     })
+
+    return schema.test(
+        'high-risk-country-questions',
+        'Field cannot be empty',
+        function validateHighRiskCountryQuestions(value) {
+            const taxResidencies = value?.taxResidencies || []
+            const highRiskResidencies = taxResidencies.filter((residency) => (
+                HIGH_RISK_COUNTRIES.includes(residency?.countryOfTaxResidence)
+            ))
+            const hasInvestmentSchemeResidence = highRiskResidencies.some(
+                (residency) => residency?.investmentSchemeQuestions?.obtainedResidenceRightsByInvestmentScheme === true,
+            )
+
+            if (!hasInvestmentSchemeResidence) return true
+
+            const requireField = (path) => this.createError({
+                path,
+                message: 'Field cannot be empty',
+            })
+
+            if (highRiskResidencies.length < 2) {
+                if (value?.holdsResidenceRightsInOtherJurisdiction !== true
+                    && value?.holdsResidenceRightsInOtherJurisdiction !== false) {
+                    return requireField('holdsResidenceRightsInOtherJurisdiction')
+                }
+
+                if (value?.holdsResidenceRightsInOtherJurisdiction === true
+                    && !value?.otherResidenceRightsCountry) {
+                    return requireField('otherResidenceRightsCountry')
+                }
+            }
+
+            if (value?.spentMoreThan90DaysInOtherJurisdictionLastYear !== true
+                && value?.spentMoreThan90DaysInOtherJurisdictionLastYear !== false) {
+                return requireField('spentMoreThan90DaysInOtherJurisdictionLastYear')
+            }
+
+            if (value?.spentMoreThan90DaysInOtherJurisdictionLastYear === true) {
+                if (!value?.spentMoreThan90DaysCountry) {
+                    return requireField('spentMoreThan90DaysCountry')
+                }
+
+                const spentCountryIsAdditional = !taxResidencies.some(
+                    (residency) => residency?.countryOfTaxResidence === value.spentMoreThan90DaysCountry,
+                )
+
+                if (spentCountryIsAdditional
+                    && value?.add90DaysJurisidictionCountryAsCountryOfTaxResidence !== true
+                    && value?.add90DaysJurisidictionCountryAsCountryOfTaxResidence !== false) {
+                    return requireField('add90DaysJurisidictionCountryAsCountryOfTaxResidence')
+                }
+
+            }
+
+            if (!value?.jurisdictionFiledIncomeTaxReturnsPreviousYear) {
+                return requireField('jurisdictionFiledIncomeTaxReturnsPreviousYear')
+            }
+
+            const incomeTaxCountryIsAdditional = !taxResidencies.some(
+                (residency) => residency?.countryOfTaxResidence === value.jurisdictionFiledIncomeTaxReturnsPreviousYear,
+            )
+
+            if (incomeTaxCountryIsAdditional
+                && value?.addPreviousPersonalIncomeTaxJurisdictionCountryAsCountryOfTaxResidence !== true
+                && value?.addPreviousPersonalIncomeTaxJurisdictionCountryAsCountryOfTaxResidence !== false) {
+                return requireField('addPreviousPersonalIncomeTaxJurisdictionCountryAsCountryOfTaxResidence')
+            }
+
+            return true
+        },
+    )
 }

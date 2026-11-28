@@ -108,7 +108,7 @@ const ResidencyRow = ({ index, control, setValue, trigger, canRemove, onRemove, 
                     option1={"Yes"}
                     option2={"No"}
                     error={rowErrors?.investmentSchemeQuestions?.obtainedResidenceRightsByInvestmentScheme?.message}
-                    label={`Did you obtain residence rights in ${residenceCountry} under a Citizenship by investment/Residency by Investment scheme`}
+                    label={`Did you obtain residence rights in ${residenceCountry} under an investment/Residency by Investment scheme?`}
                 />
             </Collapse>
         </div>
