@@ -1,11 +1,15 @@
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import ResidencyRow from './components/ResidencyRow'
 import HighRiskQuestions from './components/HighRiskQuestions'
+import IndiciaQuestions from './components/IndiciaQuestions'
 import { Button } from '@mui/material'
 import { yupResolver } from '@hookform/resolvers/yup'
 import { useFieldArray, useForm, useWatch } from 'react-hook-form'
 import countriesData from '../data/countries.json'
+import { HIGH_RISK_COUNTRIES } from '../constants/constants'
 import { createCrsSchema } from './validation'
+import { useStore } from '../providers/StateContext'
+import { getCrsIndiciaCountries, getMissingIndiciaFields } from './indicia'
 
 const MAX_COUNTRIES = 5
 
@@ -30,7 +34,21 @@ const createCountryResidence = (countryCode = '') => ({
 
 
 const CRS = () => {
-  const crsSchema = useMemo(() => createCrsSchema(), [])
+  const { kycDetails } = useStore()
+  const [validateIndicia, setValidateIndicia] = useState(false)
+  const [showIndiciaQuestions, setShowIndiciaQuestions] = useState(false)
+  const [investmentSchemeAnswers, setInvestmentSchemeAnswers] = useState({})
+  const indiciaSectionRef = useRef(null)
+
+  const indiciaCountries = useMemo(
+    () => getCrsIndiciaCountries(kycDetails),
+    [kycDetails],
+  )
+
+  const crsSchema = useMemo(
+    () => createCrsSchema({ indiciaCountries, validateIndicia }),
+    [indiciaCountries, validateIndicia],
+  )
 
   const resolver = useMemo(() => yupResolver(crsSchema), [crsSchema])
 
@@ -56,9 +74,11 @@ const CRS = () => {
     }
   }), [])
 
-  const { control, handleSubmit, setValue, trigger } = useForm({
+  const { control, handleSubmit, setValue, trigger, getValues } = useForm({
     defaultValues,
-    shouldUnregister: true,
+    // Conditional indicia questions must retain their answers while another
+    // question adds a country and causes the list to re-render.
+    shouldUnregister: false,
     mode: "onChange",
     reValidateMode: "onChange",
     resolver,
@@ -74,17 +94,54 @@ const CRS = () => {
   const [showMaxCountriesMessage, setShowMaxCountriesMessage] = useState(false)
 
 
-  const countryOfTaxResidence = useWatch({ control, name: 'taxResidencies' }) || []
+  const watchedTaxResidencies = useWatch({ control, name: 'taxResidencies' }) || []
+
+  // A row appended programmatically (e.g. from an indicia "Yes") can be missing its country
+  // in the watched value, so fall back to the value the row was created with.
+  const countryOfTaxResidence = fields.map((item, index) => ({
+    ...watchedTaxResidencies[index],
+    countryOfTaxResidence:
+      watchedTaxResidencies[index]?.countryOfTaxResidence || item.countryOfTaxResidence,
+  }))
 
 
   const taxResidenceCodeKey = countryOfTaxResidence
     .map((field) => field?.countryOfTaxResidence)
     .filter(Boolean)
     .join('|')
-  const taxResidenceCodes = useMemo(
-    () => (taxResidenceCodeKey ? taxResidenceCodeKey.split('|') : []),
-    [taxResidenceCodeKey],
-  )
+  const taxResidenceCodes = taxResidenceCodeKey ? taxResidenceCodeKey.split('|') : []
+
+  // A row appended in code (e.g. from an indicia "Yes") shows its country in the select,
+  // but the value can be missing from the form state, so validation then says
+  // "Field cannot be empty". Write the country the row was created with back into the form.
+  const restoreRowCountries = useCallback(() => {
+    fields.forEach((item, index) => {
+      const path = `taxResidencies.${index}.countryOfTaxResidence`
+
+      if (item.countryOfTaxResidence && !getValues(path)) {
+        setValue(path, item.countryOfTaxResidence)
+      }
+    })
+  }, [fields, getValues, setValue])
+
+  useEffect(() => {
+    restoreRowCountries()
+  }, [restoreRowCountries])
+
+  const handleInvestmentSchemeChange = useCallback((index, answer) => {
+    setInvestmentSchemeAnswers((currentAnswers) => ({
+      ...currentAnswers,
+      [index]: answer,
+    }))
+  }, [])
+
+  const hasInvestmentSchemeResidence = countryOfTaxResidence.some((residency, index) => (
+    HIGH_RISK_COUNTRIES.includes(residency?.countryOfTaxResidence)
+    && (
+      residency?.investmentSchemeQuestions?.obtainedResidenceRightsByInvestmentScheme === true
+      || investmentSchemeAnswers[fields[index]?.id] === true
+    )
+  ))
 
   const appendEmptyCountry = useCallback(() => {
     if (fields.length >= MAX_COUNTRIES) {
@@ -95,7 +152,27 @@ const CRS = () => {
   }, [append, fields.length])
 
   const appendCountryIfMissing = useCallback((countryCode) => {
-    if (!countryCode || taxResidenceCodes.includes(countryCode)) {
+    if (
+      !countryCode
+      || countryOfTaxResidence.some((residency) => residency?.countryOfTaxResidence === countryCode)
+    ) {
+      return true
+    }
+
+    // The form starts with one empty residency row. Reuse an empty row for a
+    // country added by an indicia/high-risk question instead of leaving that
+    // row behind to fail the required country validation on submit.
+    const emptyRowIndex = countryOfTaxResidence.findIndex(
+      (residency) => !residency?.countryOfTaxResidence,
+    )
+
+    if (emptyRowIndex !== -1) {
+      setValue(
+        `taxResidencies.${emptyRowIndex}.countryOfTaxResidence`,
+        countryCode,
+        { shouldDirty: true, shouldValidate: true },
+      )
+      setShowMaxCountriesMessage(false)
       return true
     }
 
@@ -105,13 +182,53 @@ const CRS = () => {
     }
 
     setShowMaxCountriesMessage(false)
+    const newCountryIndex = fields.length
     append(createCountryResidence(countryCode))
+    setValue(
+      `taxResidencies.${newCountryIndex}.countryOfTaxResidence`,
+      countryCode,
+      { shouldDirty: true, shouldValidate: true },
+    )
     return true
-  }, [append, fields.length, taxResidenceCodes])
+  }, [append, countryOfTaxResidence, fields.length, setValue])
 
   const onSubmit = (values) => {
     setShowMaxCountriesMessage(false)
+
+    setValidateIndicia(true)
+
+    const missingIndiciaFields = getMissingIndiciaFields({
+      taxResidencies: values.taxResidencies,
+      indiciaCountries,
+      indiciaCountryDetails: values.indiciaCountryDetails,
+    })
+
+    if (missingIndiciaFields.length > 0) {
+      setShowIndiciaQuestions(true)
+      // wait for the Collapse to mount, then bring the questions into view
+      setTimeout(() => {
+        indiciaSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+      }, 300)
+      return
+    }
+
     console.log("submitting...", values)
+  }
+
+  // Form is invalid (e.g. a TIN is missing): still reveal the indicia questions
+  // so the user sees every pending question, and start validating them
+  const onInvalid = () => {
+    const values = getValues()
+    const missingIndiciaFields = getMissingIndiciaFields({
+      taxResidencies: values.taxResidencies,
+      indiciaCountries,
+      indiciaCountryDetails: values.indiciaCountryDetails,
+    })
+
+    if (missingIndiciaFields.length > 0) {
+      setValidateIndicia(true)
+      setShowIndiciaQuestions(true)
+    }
   }
 
   return (
@@ -129,7 +246,10 @@ const CRS = () => {
           boxSizing: 'border-box',
           paddingBottom: '200px',
         }}
-        onSubmit={handleSubmit(onSubmit)}
+        onSubmit={(event) => {
+          restoreRowCountries()
+          return handleSubmit(onSubmit, onInvalid)(event)
+        }}
         id="crs-self-certification-form"
       >
         <div style={{ display: "flex", flexDirection: 'column', gap: '24px' }}>
@@ -144,6 +264,8 @@ const CRS = () => {
               onRemove={remove}
               countries={countries}
               selectedCountryCodes={taxResidenceCodes}
+              initialCountryOfTaxResidence={item.countryOfTaxResidence}
+              onInvestmentSchemeChange={(answer) => handleInvestmentSchemeChange(item.id, answer)}
             />
           ))}
 
@@ -159,7 +281,21 @@ const CRS = () => {
             countries={countries}
             selectedCountryCodes={taxResidenceCodes}
             onAddCountry={appendCountryIfMissing}
+            taxResidencies={countryOfTaxResidence}
+            hasInvestmentSchemeResidence={hasInvestmentSchemeResidence}
           />
+
+          <div ref={indiciaSectionRef}>
+            <IndiciaQuestions
+              control={control}
+              setValue={setValue}
+              countries={countries}
+              indiciaCountries={indiciaCountries}
+              selectedCountryCodes={taxResidenceCodes}
+              showQuestions={showIndiciaQuestions}
+              onAddCountry={appendCountryIfMissing}
+            />
+          </div>
         </div>
 
 

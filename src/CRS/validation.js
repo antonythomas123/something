@@ -1,9 +1,10 @@
 import * as yup from 'yup'
 import { AUTO_TIN_VALIDATIONS } from '../data/autoTinValidations.js'
 import { HIGH_RISK_COUNTRIES } from '../constants/constants.js'
+import { CRS_INDICIA_FIELDS } from './indicia.js'
 
 
-export const createCrsSchema = () => {
+export const createCrsSchema = ({ indiciaCountries = {}, validateIndicia = false } = {}) => {
     const optionalString = () => yup.string().nullable().notRequired()
     const optionalBoolean = () => yup.boolean().nullable().notRequired()
 
@@ -78,6 +79,14 @@ export const createCrsSchema = () => {
         jurisdictionFiledIncomeTaxReturnsPreviousYear: optionalString(),
         addPreviousPersonalIncomeTaxJurisdictionCountryAsCountryOfTaxResidence: optionalBoolean(),
         reasonForNotAddingPreviousPersonalIncomeTaxJurisdictionCountryAsCountryOfTaxResidence: optionalString(),
+        indiciaCountryDetails: yup.object({
+            personalIndicia: optionalBoolean(),
+            personalIndiciaReasonForNotAdding: optionalString(),
+            employmentIndicia: optionalBoolean(),
+            employmentIndiciaReasonForNotAdding: optionalString(),
+            residentialIndicia: optionalBoolean(),
+            residentialIndiciaReasonForNotAdding: optionalString(),
+        }),
     })
 
     return schema.test(
@@ -148,6 +157,45 @@ export const createCrsSchema = () => {
             }
 
             return true
+        },
+    ).test(
+        'crs-indicia-questions',
+        'Field cannot be empty',
+        function validateCrsIndiciaQuestions(value) {
+            if (!validateIndicia) return true
+
+            const taxResidenceCodes = new Set(
+                (value?.taxResidencies || [])
+                    .map((residency) => residency?.countryOfTaxResidence)
+                    .filter(Boolean),
+            )
+            const indiciaCountryDetails = value?.indiciaCountryDetails || {}
+
+            const errors = []
+
+            for (const { answerKey, countryKey, reasonKey } of CRS_INDICIA_FIELDS) {
+                const countryCode = indiciaCountries?.[countryKey]
+                if (!countryCode || taxResidenceCodes.has(countryCode)) continue
+
+                const answer = indiciaCountryDetails[answerKey]
+                if (answer !== true && answer !== false) {
+                    errors.push(this.createError({
+                        path: `indiciaCountryDetails.${answerKey}`,
+                        message: 'Field cannot be empty',
+                    }))
+                    continue
+                }
+
+                if (answer === false && !indiciaCountryDetails[reasonKey]) {
+                    errors.push(this.createError({
+                        path: `indiciaCountryDetails.${reasonKey}`,
+                        message: 'Field cannot be empty',
+                    }))
+                }
+            }
+
+            // Report every unanswered question at once, not just the first one
+            return errors.length > 0 ? new yup.ValidationError(errors) : true
         },
     )
 }

@@ -12,9 +12,10 @@ const HighRiskQuestions = ({
     countries,
     selectedCountryCodes,
     onAddCountry,
+    taxResidencies,
+    hasInvestmentSchemeResidence,
 }) => {
     const { errors } = useFormState({ control })
-    const watchedTaxResidencies = useWatch({ control, name: 'taxResidencies' })
     const holdsResidenceRights = useWatch({ control, name: 'holdsResidenceRightsInOtherJurisdiction' })
     const otherResidenceRightsCountry = useWatch({ control, name: 'otherResidenceRightsCountry' })
     const spentMoreThan90Days = useWatch({ control, name: 'spentMoreThan90DaysInOtherJurisdictionLastYear' })
@@ -33,16 +34,9 @@ const HighRiskQuestions = ({
     })
     const previousSelectedCountryCodes = useRef(selectedCountryCodes)
 
-    const highRiskResidencies = useMemo(
-        () => (watchedTaxResidencies || []).filter((residency) => (
-            HIGH_RISK_COUNTRIES.includes(residency?.countryOfTaxResidence)
-        )),
-        [watchedTaxResidencies],
-    )
-
-    const hasInvestmentSchemeResidence = highRiskResidencies.some(
-        (residency) => residency?.investmentSchemeQuestions?.obtainedResidenceRightsByInvestmentScheme === true,
-    )
+    const highRiskResidencies = (taxResidencies || []).filter((residency) => (
+        HIGH_RISK_COUNTRIES.includes(residency?.countryOfTaxResidence)
+    ))
 
     const otherResidenceCountryOptions = useMemo(
         () => countries || [],

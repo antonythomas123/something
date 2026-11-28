@@ -8,13 +8,25 @@ import { ControlledRadioGroup } from '../../components/CustomRadioGroup'
 import { Collapse } from '@mui/material'
 import reasonForNotFillingData from '../../data/reasonsForNotFilling.json'
 
-const ResidencyRow = ({ index, control, setValue, trigger, canRemove, onRemove, countries, selectedCountryCodes }) => {
+const ResidencyRow = ({
+    index,
+    control,
+    setValue,
+    trigger,
+    canRemove,
+    onRemove,
+    countries,
+    selectedCountryCodes,
+    initialCountryOfTaxResidence,
+    onInvestmentSchemeChange,
+}) => {
     const base = `taxResidencies.${index}`
     const { errors } = useFormState({ control, name: base })
     const rowErrors = errors?.taxResidencies?.[index]
 
     const notApplicableTIN = useWatch({ control, name: `${base}.tinNotAvailable` })
-    const countryOfTaxResidenceCode = useWatch({ control, name: `${base}.countryOfTaxResidence` })
+    const watchedCountryOfTaxResidenceCode = useWatch({ control, name: `${base}.countryOfTaxResidence` })
+    const countryOfTaxResidenceCode = watchedCountryOfTaxResidenceCode || initialCountryOfTaxResidence
     const reason = useWatch({ control, name: `${base}.tinReason` })
 
     const isHighRiskCountry = HIGH_RISK_COUNTRIES.includes(countryOfTaxResidenceCode)
@@ -109,6 +121,7 @@ const ResidencyRow = ({ index, control, setValue, trigger, canRemove, onRemove, 
                     option2={"No"}
                     error={rowErrors?.investmentSchemeQuestions?.obtainedResidenceRightsByInvestmentScheme?.message}
                     label={`Did you obtain residence rights in ${residenceCountry} under an investment/Residency by Investment scheme?`}
+                    onChange={onInvestmentSchemeChange}
                 />
             </Collapse>
         </div>
