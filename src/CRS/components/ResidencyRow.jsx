@@ -1,0 +1,118 @@
+import { useMemo } from 'react'
+import { useFormState, useWatch } from 'react-hook-form'
+import { HIGH_RISK_COUNTRIES } from '../../constants/constants'
+import { ControlledSelect } from '../../components/CustomSelect'
+import { ControlledTextField } from '../../components/CustomTextField'
+import { ControlledCheckbox } from '../../components/CustomCheckbox'
+import { ControlledRadioGroup } from '../../components/CustomRadioGroup'
+import { Collapse } from '@mui/material'
+import reasonForNotFillingData from '../../data/reasonsForNotFilling.json'
+
+const ResidencyRow = ({ index, control, setValue, trigger, canRemove, onRemove, countries, selectedCountryCodes }) => {
+    const base = `taxResidencies.${index}`
+    const { errors } = useFormState({ control, name: base })
+    const rowErrors = errors?.taxResidencies?.[index]
+
+    const notApplicableTIN = useWatch({ control, name: `${base}.tinNotAvailable` })
+    const countryOfTaxResidenceCode = useWatch({ control, name: `${base}.countryOfTaxResidence` })
+    const reason = useWatch({ control, name: `${base}.tinReason` })
+
+    const isHighRiskCountry = HIGH_RISK_COUNTRIES.includes(countryOfTaxResidenceCode)
+
+
+    const residenceCountry = useMemo(
+        () => countries?.find((country) => country?.value === countryOfTaxResidenceCode)?.name,
+        [countries, countryOfTaxResidenceCode],
+    )
+
+    const availableCountries = useMemo(
+        () => countries?.filter((country) => (
+            country?.value === countryOfTaxResidenceCode || !selectedCountryCodes?.includes(country?.value)
+        )) || [],
+        [countries, countryOfTaxResidenceCode, selectedCountryCodes],
+    )
+
+    const handleNotApplicableTINChange = (isNotApplicable) => {
+        if (isNotApplicable) {
+            setValue(`${base}.tin`, '')
+        }
+        trigger(`${base}.tin`)
+    }
+
+    return (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: "center" }}>
+                <span>Country {index + 1}</span>
+                {canRemove && (
+                    <button type="button" onClick={() => onRemove(index)}>
+                        Delete
+                    </button>
+                )}
+            </div>
+
+            <ControlledSelect
+                name={`${base}.countryOfTaxResidence`}
+                control={control}
+                options={availableCountries}
+                label="Country"
+                error={rowErrors?.countryOfTaxResidence?.message}
+                isCountry={true}
+                isEditMode={true}
+            />
+
+            <ControlledTextField
+                name={`${base}.tin`}
+                control={control}
+                label="Tax Identification number"
+                isEditMode={true}
+                disabled={notApplicableTIN}
+                error={rowErrors?.tin?.message}
+            />
+
+            <div style={{ display: 'flex', gap: '8px' }}>
+                <ControlledCheckbox
+                    name={`${base}.tinNotAvailable`}
+                    control={control}
+                    onChange={handleNotApplicableTINChange}
+                />
+                <span>TIN is not applicable</span>
+
+            </div>
+
+            <Collapse in={notApplicableTIN} timeout={250} mountOnEnter unmountOnExit>
+                <ControlledSelect
+                    name={`${base}.tinReason`}
+                    control={control}
+                    isEditMode={true}
+                    options={reasonForNotFillingData}
+                    label="Reason for not filling TIN number"
+                    error={rowErrors?.tinReason?.message}
+                />
+            </Collapse>
+
+            <Collapse in={reason === "B"} timeout={250} mountOnEnter unmountOnExit>
+                <ControlledTextField
+                    name={`${base}.reasonBExplanation`}
+                    control={control}
+                    isEditMode={true}
+                    label="Explanation for reason B"
+                    error={rowErrors?.reasonBExplanation?.message}
+                />
+            </Collapse>
+
+
+            <Collapse in={isHighRiskCountry} timeout={300} mountOnEnter unmountOnExit>
+                <ControlledRadioGroup
+                    name={`${base}.investmentSchemeQuestions.obtainedResidenceRightsByInvestmentScheme`}
+                    control={control}
+                    option1={"Yes"}
+                    option2={"No"}
+                    error={rowErrors?.investmentSchemeQuestions?.obtainedResidenceRightsByInvestmentScheme?.message}
+                    label={`Did you obtain residence rights in ${residenceCountry} under a Citizenship by investment/Residency by Investment scheme`}
+                />
+            </Collapse>
+        </div>
+    )
+}
+
+export default ResidencyRow
