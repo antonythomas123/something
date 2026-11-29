@@ -10,6 +10,12 @@ import { HIGH_RISK_COUNTRIES } from '../constants/constants'
 import { createCrsSchema } from './validation'
 import { useStore } from '../providers/StateContext'
 import { getCrsIndiciaCountries, getMissingIndiciaFields } from './indicia'
+import {
+  getCrsDetails,
+  getCrsForm,
+  updateCrs,
+  verifyCrs,
+} from '../services/crs.services'
 
 const MAX_COUNTRIES = 5
 
@@ -31,6 +37,89 @@ const createCountryResidence = (countryCode = '') => ({
   },
   countryOfTaxResidence: countryCode,
 })
+
+const deriveCountryResidenceAnswer = (countryCode, taxResidencies) => {
+  if (!countryCode) {
+    return null
+  }
+
+  return taxResidencies.some(
+    (residency) => residency?.countryOfTaxResidence === countryCode,
+  )
+}
+
+const mapCrsDetailsToFormValues = (crsDetails, defaultValues) => {
+  const storedTaxResidencies = Array.isArray(crsDetails?.taxResidencies)
+    && crsDetails.taxResidencies.length > 0
+    ? crsDetails.taxResidencies.map((residency) => ({
+      ...createCountryResidence(),
+      ...residency,
+      investmentSchemeQuestions: {
+        ...initialCountryResidence.investmentSchemeQuestions,
+        ...residency?.investmentSchemeQuestions,
+      },
+    }))
+    : [createCountryResidence()]
+
+  const spentMoreThan90DaysCountry = crsDetails?.spentMoreThan90DaysCountry ?? ''
+  const jurisdictionFiledIncomeTaxReturnsPreviousYear =
+    crsDetails?.jurisdictionFiledIncomeTaxReturnsPreviousYear ?? ''
+
+  return {
+    ...defaultValues,
+    taxResidencies: storedTaxResidencies,
+    holdsResidenceRightsInOtherJurisdiction:
+      crsDetails?.holdsResidenceRightsInOtherJurisdiction
+      ?? defaultValues.holdsResidenceRightsInOtherJurisdiction,
+    otherResidenceRightsCountry:
+      crsDetails?.otherResidenceRightsCountry ?? defaultValues.otherResidenceRightsCountry,
+    spentMoreThan90DaysInOtherJurisdictionLastYear:
+      crsDetails?.spentMoreThan90DaysInOtherJurisdictionLastYear
+      ?? defaultValues.spentMoreThan90DaysInOtherJurisdictionLastYear,
+    spentMoreThan90DaysCountry,
+    // These fields are not returned by the API. If the dependent country is
+    // already in taxResidencies, it was added; otherwise it was not added.
+    add90DaysJurisidictionCountryAsCountryOfTaxResidence:
+      deriveCountryResidenceAnswer(spentMoreThan90DaysCountry, storedTaxResidencies),
+    reasonForNotAdding90DaysJurisidictionCountryAsCountryOfTaxResidence:
+      crsDetails?.reasonForNotAdding90DaysJurisidictionCountryAsCountryOfTaxResidence
+      ?? defaultValues.reasonForNotAdding90DaysJurisidictionCountryAsCountryOfTaxResidence,
+    jurisdictionFiledIncomeTaxReturnsPreviousYear,
+    addPreviousPersonalIncomeTaxJurisdictionCountryAsCountryOfTaxResidence:
+      deriveCountryResidenceAnswer(
+        jurisdictionFiledIncomeTaxReturnsPreviousYear,
+        storedTaxResidencies,
+      ),
+    reasonForNotAddingPreviousPersonalIncomeTaxJurisdictionCountryAsCountryOfTaxResidence:
+      crsDetails?.reasonForNotAddingPreviousPersonalIncomeTaxJurisdictionCountryAsCountryOfTaxResidence
+      ?? defaultValues.reasonForNotAddingPreviousPersonalIncomeTaxJurisdictionCountryAsCountryOfTaxResidence,
+    indiciaCountryDetails: {
+      ...defaultValues.indiciaCountryDetails,
+      ...crsDetails?.indiciaCountryDetails,
+    },
+  }
+}
+
+const downloadCrsForm = (blob) => {
+  const blobUrl = URL.createObjectURL(blob)
+  const downloadLink = document.createElement('a')
+
+  downloadLink.href = blobUrl
+  downloadLink.download = 'crs-form.pdf'
+  document.body.appendChild(downloadLink)
+  downloadLink.click()
+  downloadLink.remove()
+  URL.revokeObjectURL(blobUrl)
+}
+
+const createCrsUpdatePayload = (values) => {
+  const crsValues = { ...values }
+
+  delete crsValues.add90DaysJurisidictionCountryAsCountryOfTaxResidence
+  delete crsValues.addPreviousPersonalIncomeTaxJurisdictionCountryAsCountryOfTaxResidence
+
+  return crsValues
+}
 
 
 const CRS = () => {
@@ -74,7 +163,15 @@ const CRS = () => {
     }
   }), [])
 
-  const { control, handleSubmit, setValue, trigger, getValues } = useForm({
+  const {
+    control,
+    handleSubmit,
+    setValue,
+    trigger,
+    getValues,
+    reset,
+    formState: { isSubmitting },
+  } = useForm({
     defaultValues,
     // Conditional indicia questions must retain their answers while another
     // question adds a country and causes the list to re-render.
@@ -192,7 +289,7 @@ const CRS = () => {
     return true
   }, [append, countryOfTaxResidence, fields.length, setValue])
 
-  const onSubmit = (values) => {
+  const onSubmit = async (values) => {
     setShowMaxCountriesMessage(false)
 
     setValidateIndicia(true)
@@ -212,7 +309,14 @@ const CRS = () => {
       return
     }
 
-    console.log("submitting...", values)
+    try {
+      await updateCrs(createCrsUpdatePayload(values))
+      await verifyCrs()
+      const crsFormBlob = await getCrsForm()
+      downloadCrsForm(crsFormBlob)
+    } catch (error) {
+      console.log(error)
+    }
   }
 
   // Form is invalid (e.g. a TIN is missing): still reveal the indicia questions
@@ -230,6 +334,29 @@ const CRS = () => {
       setShowIndiciaQuestions(true)
     }
   }
+
+  useEffect(() => {
+    let isMounted = true
+
+    const loadCrsDetails = async () => {
+      try {
+        const response = await getCrsDetails()
+        if (!isMounted) return
+
+        // Support both a direct payload and the common { data: payload } API shape.
+        const crsDetails = response?.data ?? response
+        reset(mapCrsDetailsToFormValues(crsDetails, defaultValues))
+      } catch (error) {
+        console.log(error)
+      }
+    }
+
+    loadCrsDetails()
+
+    return () => {
+      isMounted = false
+    }
+  }, [defaultValues, reset])
 
   return (
     <div
@@ -325,8 +452,9 @@ const CRS = () => {
           type="submit"
           form="crs-self-certification-form"
           fullWidth
+          disabled={isSubmitting}
         >
-          Review CRS Self certification form
+          {isSubmitting ? 'Generating CRS form...' : 'Review CRS Self certification form'}
         </Button>
       </div>
 
