@@ -1,5 +1,5 @@
 import * as yup from 'yup'
-import { AUTO_TIN_VALIDATIONS } from '../data/autoTinValidations.js'
+import { AUTO_TIN_VALIDATIONS, DEFAULT_TIN_MAX_LENGTH } from '../data/autoTinValidations.js'
 import { HIGH_RISK_COUNTRIES } from '../constants/constants.js'
 import { CRS_INDICIA_FIELDS } from './indicia.js'
 
@@ -11,10 +11,17 @@ export const createCrsSchema = ({ indiciaCountries = {}, validateIndicia = false
     const taxResidenciesSchema = yup.object({
         countryOfTaxResidence: yup.string().required("Field cannot be empty"),
         tinNotAvailable: optionalBoolean(),
-        tin: optionalString().when('tinNotAvailable', {
-            is: true,
-            otherwise: (schema) => schema
+        tin: optionalString().when(['countryOfTaxResidence', 'tinNotAvailable'], {
+            is: (countryOfTaxResidence, tinNotAvailable) => (
+                countryOfTaxResidence !== 'US' && tinNotAvailable !== true
+            ),
+            then: (schema) => schema
                 .required("Field cannot be empty")
+                .test('tin-not-all-zeroes', function validateTinIsNotAllZeroes(value) {
+                    if (!value || !/^0+$/.test(value)) return true
+
+                    return this.createError({ message: "Invalid TIN" })
+                })
                 .test('tin-characters', function validateTinCharacters(value) {
                     const rule = AUTO_TIN_VALIDATIONS[this.parent?.countryOfTaxResidence]
                     if (!rule || !value) return true
@@ -30,7 +37,14 @@ export const createCrsSchema = ({ indiciaCountries = {}, validateIndicia = false
                 })
                 .test('tin-length', function validateTinLength(value) {
                     const rule = AUTO_TIN_VALIDATIONS[this.parent?.countryOfTaxResidence]
-                    if (!rule || !value) return true
+                    if (!value) return true
+
+                    if (!rule) {
+                        return value.length <= DEFAULT_TIN_MAX_LENGTH || this.createError({
+                            message: `It must not exceed ${DEFAULT_TIN_MAX_LENGTH} characters`,
+                        })
+                    }
+
                     if (value.length >= rule.min && value.length <= rule.max) return true
 
                     const template = rule.min === rule.max
@@ -41,13 +55,17 @@ export const createCrsSchema = ({ indiciaCountries = {}, validateIndicia = false
                     })
                 }),
         }),
-        tinReason: optionalString().when('tinNotAvailable', {
-            is: true,
+        tinReason: optionalString().when(['countryOfTaxResidence', 'tinNotAvailable'], {
+            is: (countryOfTaxResidence, tinNotAvailable) => (
+                countryOfTaxResidence !== 'US' && tinNotAvailable === true
+            ),
             then: (schema) => schema.required("Field cannot be empty"),
         }),
-        reasonBExplanation: optionalString().when('tinReason', {
-            is: 'B',
-            then: (schema) => schema.required("Field cannot be empty"),
+        reasonBExplanation: optionalString().when(['countryOfTaxResidence', 'tinReason'], {
+            is: (countryOfTaxResidence, tinReason) => (
+                countryOfTaxResidence !== 'US' && tinReason === 'B'
+            ),
+            then: (schema) => schema.required("Field cannot be empty").max(180, "Field is too long"),
         }),
         investmentSchemeQuestions: yup.object({
             obtainedResidenceRightsByInvestmentScheme: optionalBoolean(),

@@ -7,6 +7,7 @@ import { ControlledCheckbox } from '../../components/CustomCheckbox'
 import { ControlledRadioGroup } from '../../components/CustomRadioGroup'
 import { Collapse } from '@mui/material'
 import reasonForNotFillingData from '../../data/reasonsForNotFilling.json'
+import { AUTO_TIN_VALIDATIONS, DEFAULT_TIN_MAX_LENGTH } from '../../data/autoTinValidations'
 
 const ResidencyRow = ({
     index,
@@ -20,6 +21,7 @@ const ResidencyRow = ({
     initialCountryOfTaxResidence,
     onInvestmentSchemeChange,
 }) => {
+    const UNITED_STATES_COUNTRY_CODE = 'US'
     const base = `taxResidencies.${index}`
     const { errors } = useFormState({ control, name: base })
     const rowErrors = errors?.taxResidencies?.[index]
@@ -29,7 +31,9 @@ const ResidencyRow = ({
     const countryOfTaxResidenceCode = watchedCountryOfTaxResidenceCode || initialCountryOfTaxResidence
     const reason = useWatch({ control, name: `${base}.tinReason` })
 
+    const isUnitedStates = countryOfTaxResidenceCode === UNITED_STATES_COUNTRY_CODE
     const isHighRiskCountry = HIGH_RISK_COUNTRIES.includes(countryOfTaxResidenceCode)
+    const tinHasAutomaticValidation = Boolean(AUTO_TIN_VALIDATIONS[countryOfTaxResidenceCode])
 
 
     const residenceCountry = useMemo(
@@ -77,7 +81,8 @@ const ResidencyRow = ({
                 control={control}
                 label="Tax Identification number"
                 isEditMode={true}
-                disabled={notApplicableTIN}
+                disabled={isUnitedStates || notApplicableTIN}
+                maxLength={tinHasAutomaticValidation ? undefined : DEFAULT_TIN_MAX_LENGTH}
                 error={rowErrors?.tin?.message}
             />
 
@@ -85,6 +90,7 @@ const ResidencyRow = ({
                 <ControlledCheckbox
                     name={`${base}.tinNotAvailable`}
                     control={control}
+                    disabled={isUnitedStates}
                     onChange={handleNotApplicableTINChange}
                 />
                 <span>TIN is not applicable</span>

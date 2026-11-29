@@ -1,3 +1,5 @@
+export const DEFAULT_TIN_MAX_LENGTH = 30
+
 export const AUTO_TIN_VALIDATIONS = {
     "AL": {
         min: 10,
