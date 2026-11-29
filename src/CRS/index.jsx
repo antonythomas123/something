@@ -5,6 +5,7 @@ import IndiciaQuestions from './components/IndiciaQuestions'
 import { Button } from '@mui/material'
 import { yupResolver } from '@hookform/resolvers/yup'
 import { useFieldArray, useForm, useWatch } from 'react-hook-form'
+import { trackPromise } from 'react-promise-tracker'
 import countriesData from '../data/countries.json'
 import { HIGH_RISK_COUNTRIES } from '../constants/constants'
 import { createCrsSchema } from './validation'
@@ -310,10 +311,12 @@ const CRS = () => {
     }
 
     try {
-      await updateCrs(createCrsUpdatePayload(values))
-      await verifyCrs()
-      const crsFormBlob = await getCrsForm()
-      downloadCrsForm(crsFormBlob)
+      await trackPromise((async () => {
+        await updateCrs(createCrsUpdatePayload(values))
+        await verifyCrs()
+        const crsFormBlob = await getCrsForm()
+        downloadCrsForm(crsFormBlob)
+      })())
     } catch (error) {
       console.log(error)
     }
@@ -340,7 +343,7 @@ const CRS = () => {
 
     const loadCrsDetails = async () => {
       try {
-        const response = await getCrsDetails()
+        const response = await trackPromise(getCrsDetails())
         if (!isMounted) return
 
         // Support both a direct payload and the common { data: payload } API shape.
