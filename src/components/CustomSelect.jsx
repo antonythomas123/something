@@ -2,6 +2,7 @@ import { Collapse, IconButton, InputAdornment, MenuItem, TextField } from '@mui/
 import { lazy, memo, Suspense, useCallback, useMemo, useState } from 'react'
 import { useController } from 'react-hook-form';
 import { ArrowDownward } from '@mui/icons-material';
+import { useAutoGrowingField } from './useAutoGrowingField'
 
 const CustomDrawer = lazy(() => import('./CustomDrawer'))
 const CountryDrawer = lazy(() => import('./CountryDrawer'))
@@ -73,6 +74,8 @@ const CustomSelect = ({
     const [isDrawerOpen, setIsDrawerOpen] = useState(open);
     const [selectedCountry, setSelectedCountry] = useState(value);
     const [search, setSearch] = useState(searchText)
+    const { fieldRef, labelRef, fieldHeight, labelHeight } = useAutoGrowingField(label)
+    const inputPaddingTop = `${Math.max(25, labelHeight + 4)}px`
 
     const optionNames = useMemo(
         () => new Map(options.map((option) => [option?.value, option?.name])),
@@ -157,6 +160,7 @@ const CustomSelect = ({
     return isEditMode ? (
         <div style={{ width: "100%" }}>
             <TextField
+                ref={fieldRef}
                 fullWidth
                 select
                 label={label}
@@ -172,7 +176,7 @@ const CustomSelect = ({
                         backgroundColor: "#FFF !important"
                     },
                     "& .MuiFilledInput-input": {
-                        padding: '25px 0px 5px 12px'
+                        padding: `${inputPaddingTop} 0px 5px 12px`
                     },
                     "& .MuiSelect-select": {
                         paddingInline: flagIcon ? "36px" : ""
@@ -190,7 +194,8 @@ const CustomSelect = ({
                         color: '#02142E',
                         fontSize: '14px',
                         fontWeight: 500,
-                        height: '56px',
+                        height: 'auto',
+                        minHeight: `${fieldHeight}px`,
                         paddingInline: flagIcon ? "20px" : "",
                         "&:hover": {
                             backgroundColor: "transparent"
@@ -214,6 +219,13 @@ const CustomSelect = ({
                         color: "#67707D",
                         fontSize: "14px",
                         fontWeight: 500,
+                        width: "calc(100% - 24px)",
+                        maxWidth: "calc(100% - 24px)",
+                        whiteSpace: "normal",
+                        overflow: "visible",
+                        textOverflow: "clip",
+                        overflowWrap: "anywhere",
+                        lineHeight: 1.25,
                         "&.Mui-error": {
                             color: "#D32F2F",
                         }
@@ -235,6 +247,7 @@ const CustomSelect = ({
                 value={value ?? ""}
                 variant="filled"
                 inputRef={inputRef}
+                InputLabelProps={{ ref: labelRef }}
                 InputProps={{
                     endAdornment: (
                         <InputAdornment position='end'>

@@ -1,6 +1,7 @@
 import { InputAdornment, styled, TextField } from '@mui/material'
 import { useCallback, memo } from 'react'
 import { useController } from 'react-hook-form'
+import { useAutoGrowingField } from './useAutoGrowingField'
 
 const StyledTextField = styled((props) => (
     <TextField InputProps={{ disableUnderline: true, readOnly: true }} {...props} />
@@ -49,8 +50,12 @@ const CustomTextField = ({
     inputRef,
     isEditMode = false,
 }) => {
+    const { fieldRef, labelRef, fieldHeight, labelHeight } = useAutoGrowingField(label)
+    const inputPaddingTop = `${Math.max(25, labelHeight + 4)}px`
+
     return isEditMode ? (
         <StyledTextField
+            ref={fieldRef}
             label={label}
             value={value ?? ""}
             onChange={onChange}
@@ -68,10 +73,20 @@ const CustomTextField = ({
                 color: "#02142E",
                 fontSize: "14px",
                 fontWeight: 500,
+                "& .MuiFilledInput-input": {
+                    padding: `${inputPaddingTop} 12px 5px 12px`
+                },
                 "& .MuiInputLabel-root": {
                     color: "#5B6677",
                     fontSize: "14px",
                     fontWeight: 500,
+                    width: "calc(100% - 24px)",
+                    maxWidth: "calc(100% - 24px)",
+                    whiteSpace: "normal",
+                    overflow: "visible",
+                    textOverflow: "clip",
+                    overflowWrap: "anywhere",
+                    lineHeight: 1.25,
                     "&.Mui-error": {
                         color: "#d32f2f"
                     },
@@ -80,7 +95,8 @@ const CustomTextField = ({
                     }
                 },
                 "& .MuiFilledInput-root": {
-                    height: "56px",
+                    height: "auto",
+                    minHeight: `${fieldHeight}px`,
                     "&.Mui-error": {
                         borderColor: "#d32f2f",
                     },
@@ -113,7 +129,8 @@ const CustomTextField = ({
                 readOnly: false,
                 disableUnderline: true,
                 sx: {
-                    height: '54px',
+                    height: 'auto',
+                    minHeight: `${fieldHeight}px`,
                     borderRadius: "4px",
                     background: 'white',
                     color: "#02142E",
@@ -133,6 +150,7 @@ const CustomTextField = ({
                 maxLength: maxLength,
                 inputMode: inputMode
             }}
+            InputLabelProps={{ ref: labelRef }}
         />
     ) : (
         <div>
