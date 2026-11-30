@@ -60,3 +60,4 @@
     - Country of Residency in Personal details section
     - Country in Residential Address
     - Country in Employment details
+    - Telephone numbers (Mobile code 1) and (mobile code 2) completed other than UAE and UAE is not completed as one of the telephone numbers

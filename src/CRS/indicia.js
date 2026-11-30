@@ -1,3 +1,14 @@
+import { PHONE_CODE_TO_COUNTRY_CODE } from '../data/phoneCodes.js'
+
+const UAE_COUNTRY_CODE = 'AE'
+
+const getTelephoneCountryCode = (phoneCode) => {
+    const normalizedPhoneCode = String(phoneCode ?? '').replace(/^\+/, '').trim()
+    const countryCode = PHONE_CODE_TO_COUNTRY_CODE[normalizedPhoneCode]
+
+    return countryCode === UAE_COUNTRY_CODE ? '' : countryCode || ''
+}
+
 export const CRS_INDICIA_FIELDS = [
     {
         answerKey: 'personalIndicia',
@@ -17,12 +28,30 @@ export const CRS_INDICIA_FIELDS = [
         fieldLabel: 'Country in Employment details',
         reasonKey: 'employmentIndiciaReasonForNotAdding',
     },
+    {
+        answerKey: 'telephone1Indicia',
+        countryKey: 'telephone1',
+        fieldLabel: 'Telephone number (Mobile code 1)',
+        reasonKey: 'telephone1IndiciaReasonForNotAdding',
+    },
+    {
+        answerKey: 'telephone2Indicia',
+        countryKey: 'telephone2',
+        fieldLabel: 'Telephone number (Mobile code 2)',
+        reasonKey: 'telephone2IndiciaReasonForNotAdding',
+    },
 ]
 
 export const getCrsIndiciaCountries = (kycDetails) => ({
     personal: kycDetails?.personalInformation?.personalDetails?.countryOfResidency || '',
     residential: kycDetails?.residenceDetails?.residenceAddress?.country || '',
     employment: kycDetails?.employmentDetails?.country || '',
+    telephone1: getTelephoneCountryCode(
+        kycDetails?.residenceDetails?.residenceAddress?.mobileCode1,
+    ),
+    telephone2: getTelephoneCountryCode(
+        kycDetails?.residenceDetails?.residenceAddress?.mobileCode2,
+    ),
 })
 
 export const getMissingIndiciaFields = ({

@@ -160,7 +160,11 @@ const CRS = () => {
       employmentIndicia: null,
       employmentIndiciaReasonForNotAdding: "",
       residentialIndicia: null,
-      residentialIndiciaReasonForNotAdding: ''
+      residentialIndiciaReasonForNotAdding: '',
+      telephone1Indicia: null,
+      telephone1IndiciaReasonForNotAdding: '',
+      telephone2Indicia: null,
+      telephone2IndiciaReasonForNotAdding: '',
     }
   }), [])
 
