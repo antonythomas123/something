@@ -7,6 +7,10 @@ import { CRS_INDICIA_FIELDS } from './indicia.js'
 export const createCrsSchema = ({ indiciaCountries = {}, validateIndicia = false } = {}) => {
     const optionalString = () => yup.string().nullable().notRequired()
     const optionalBoolean = () => yup.boolean().nullable().notRequired()
+    const optionalReason = () => yup.object({
+        explanationType: optionalString(),
+        otherExplanation: optionalString(),
+    }).nullable().notRequired()
 
     const taxResidenciesSchema = yup.object({
         countryOfTaxResidence: yup.string().required("Field cannot be empty"),
@@ -93,10 +97,10 @@ export const createCrsSchema = ({ indiciaCountries = {}, validateIndicia = false
         spentMoreThan90DaysInOtherJurisdictionLastYear: optionalBoolean(),
         spentMoreThan90DaysCountry: optionalString(),
         add90DaysJurisidictionCountryAsCountryOfTaxResidence: optionalBoolean(),
-        reasonForNotAdding90DaysJurisidictionCountryAsCountryOfTaxResidence: optionalString(),
+        reasonForNotAdding90DaysJurisidictionCountryAsCountryOfTaxResidence: optionalReason(),
         jurisdictionFiledIncomeTaxReturnsPreviousYear: optionalString(),
         addPreviousPersonalIncomeTaxJurisdictionCountryAsCountryOfTaxResidence: optionalBoolean(),
-        reasonForNotAddingPreviousPersonalIncomeTaxJurisdictionCountryAsCountryOfTaxResidence: optionalString(),
+        reasonForNotAddingPreviousPersonalIncomeTaxJurisdictionCountryAsCountryOfTaxResidence: optionalReason(),
         indiciaCountryDetails: yup.object({
             personalIndicia: optionalBoolean(),
             personalIndiciaReasonForNotAdding: optionalString(),

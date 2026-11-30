@@ -5,6 +5,17 @@ import { HIGH_RISK_COUNTRIES } from '../../constants/constants'
 import { ControlledRadioGroup } from '../../components/CustomRadioGroup'
 import { ControlledSelect } from '../../components/CustomSelect'
 import { ControlledTextField } from '../../components/CustomTextField'
+import reasonableExplanationsData from '../../data/reasonableExplanations.json'
+
+const REASON_OPTIONS = [
+    ...reasonableExplanationsData,
+    { name: 'Others', value: 'OTHERS' },
+]
+
+const EMPTY_REASON = {
+    explanationType: '',
+    otherExplanation: '',
+}
 
 const HighRiskQuestions = ({
     control,
@@ -31,6 +42,14 @@ const HighRiskQuestions = ({
     const addIncomeTaxCountry = useWatch({
         control,
         name: 'addPreviousPersonalIncomeTaxJurisdictionCountryAsCountryOfTaxResidence',
+    })
+    const reasonForNotAdding90Days = useWatch({
+        control,
+        name: 'reasonForNotAdding90DaysJurisidictionCountryAsCountryOfTaxResidence',
+    })
+    const reasonForNotAddingPreviousPersonalIncomeTax = useWatch({
+        control,
+        name: 'reasonForNotAddingPreviousPersonalIncomeTaxJurisdictionCountryAsCountryOfTaxResidence',
     })
     const previousSelectedCountryCodes = useRef(selectedCountryCodes)
 
@@ -70,7 +89,7 @@ const HighRiskQuestions = ({
 
     const handleSpentMoreThan90DaysCountryChange = () => {
         setValue('add90DaysJurisidictionCountryAsCountryOfTaxResidence', null)
-        setValue('reasonForNotAdding90DaysJurisidictionCountryAsCountryOfTaxResidence', '')
+        setValue('reasonForNotAdding90DaysJurisidictionCountryAsCountryOfTaxResidence', { ...EMPTY_REASON })
     }
 
     const handleAddSpentMoreThan90DaysCountryChange = (answer) => {
@@ -80,17 +99,17 @@ const HighRiskQuestions = ({
             if (wasAdded === false) {
                 setValue('spentMoreThan90DaysCountry', '')
                 setValue('add90DaysJurisidictionCountryAsCountryOfTaxResidence', null)
-                setValue('reasonForNotAdding90DaysJurisidictionCountryAsCountryOfTaxResidence', '')
+                setValue('reasonForNotAdding90DaysJurisidictionCountryAsCountryOfTaxResidence', { ...EMPTY_REASON })
                 return
             }
 
-            setValue('reasonForNotAdding90DaysJurisidictionCountryAsCountryOfTaxResidence', '')
+            setValue('reasonForNotAdding90DaysJurisidictionCountryAsCountryOfTaxResidence', { ...EMPTY_REASON })
         }
     }
 
     const handleIncomeTaxCountryChange = () => {
         setValue('addPreviousPersonalIncomeTaxJurisdictionCountryAsCountryOfTaxResidence', null)
-        setValue('reasonForNotAddingPreviousPersonalIncomeTaxJurisdictionCountryAsCountryOfTaxResidence', '')
+        setValue('reasonForNotAddingPreviousPersonalIncomeTaxJurisdictionCountryAsCountryOfTaxResidence', { ...EMPTY_REASON })
     }
 
     const handleAddIncomeTaxCountryChange = (answer) => {
@@ -100,11 +119,11 @@ const HighRiskQuestions = ({
             if (wasAdded === false) {
                 setValue('jurisdictionFiledIncomeTaxReturnsPreviousYear', '')
                 setValue('addPreviousPersonalIncomeTaxJurisdictionCountryAsCountryOfTaxResidence', null)
-                setValue('reasonForNotAddingPreviousPersonalIncomeTaxJurisdictionCountryAsCountryOfTaxResidence', '')
+                setValue('reasonForNotAddingPreviousPersonalIncomeTaxJurisdictionCountryAsCountryOfTaxResidence', { ...EMPTY_REASON })
                 return
             }
 
-            setValue('reasonForNotAddingPreviousPersonalIncomeTaxJurisdictionCountryAsCountryOfTaxResidence', '')
+            setValue('reasonForNotAddingPreviousPersonalIncomeTaxJurisdictionCountryAsCountryOfTaxResidence', { ...EMPTY_REASON })
         }
     }
 
@@ -133,7 +152,7 @@ const HighRiskQuestions = ({
         ) {
             setValue('spentMoreThan90DaysCountry', '')
             setValue('add90DaysJurisidictionCountryAsCountryOfTaxResidence', null)
-            setValue('reasonForNotAdding90DaysJurisidictionCountryAsCountryOfTaxResidence', '')
+            setValue('reasonForNotAdding90DaysJurisidictionCountryAsCountryOfTaxResidence', { ...EMPTY_REASON })
         }
 
         if (
@@ -143,7 +162,7 @@ const HighRiskQuestions = ({
         ) {
             setValue('jurisdictionFiledIncomeTaxReturnsPreviousYear', '')
             setValue('addPreviousPersonalIncomeTaxJurisdictionCountryAsCountryOfTaxResidence', null)
-            setValue('reasonForNotAddingPreviousPersonalIncomeTaxJurisdictionCountryAsCountryOfTaxResidence', '')
+            setValue('reasonForNotAddingPreviousPersonalIncomeTaxJurisdictionCountryAsCountryOfTaxResidence', { ...EMPTY_REASON })
         }
     }, [
         add90DaysCountry,
@@ -237,13 +256,28 @@ const HighRiskQuestions = ({
                                     mountOnEnter
                                     unmountOnExit
                                 >
-                                    <ControlledTextField
-                                        name="reasonForNotAdding90DaysJurisidictionCountryAsCountryOfTaxResidence"
+                                    <ControlledSelect
+                                        name="reasonForNotAdding90DaysJurisidictionCountryAsCountryOfTaxResidence.explanationType"
                                         control={control}
+                                        options={REASON_OPTIONS}
                                         label="Account Holder Reasonable Explanation related to the country(ies) of Tax Residence"
                                         isEditMode={true}
-                                        error={errors?.reasonForNotAdding90DaysJurisidictionCountryAsCountryOfTaxResidence?.message}
+                                        error={errors?.reasonForNotAdding90DaysJurisidictionCountryAsCountryOfTaxResidence?.explanationType?.message}
                                     />
+                                    <Collapse
+                                        in={reasonForNotAdding90Days?.explanationType === 'OTHERS'}
+                                        timeout={250}
+                                        mountOnEnter
+                                        unmountOnExit
+                                    >
+                                        <ControlledTextField
+                                            name="reasonForNotAdding90DaysJurisidictionCountryAsCountryOfTaxResidence.otherExplanation"
+                                            control={control}
+                                            label="Other Explanation"
+                                            isEditMode={true}
+                                            error={errors?.reasonForNotAdding90DaysJurisidictionCountryAsCountryOfTaxResidence?.otherExplanation?.message}
+                                        />
+                                    </Collapse>
                                 </Collapse>
                             </div>
                         </Collapse>
@@ -279,13 +313,28 @@ const HighRiskQuestions = ({
                             mountOnEnter
                             unmountOnExit
                         >
-                            <ControlledTextField
-                                name="reasonForNotAddingPreviousPersonalIncomeTaxJurisdictionCountryAsCountryOfTaxResidence"
-                                control={control}
-                                label="Account Holder Reasonable Explanation related to the country(ies) of Tax Residence"
-                                isEditMode={true}
-                                error={errors?.reasonForNotAddingPreviousPersonalIncomeTaxJurisdictionCountryAsCountryOfTaxResidence?.message}
-                            />
+                                    <ControlledSelect
+                                        name="reasonForNotAddingPreviousPersonalIncomeTaxJurisdictionCountryAsCountryOfTaxResidence.explanationType"
+                                        control={control}
+                                        options={REASON_OPTIONS}
+                                        label="Account Holder Reasonable Explanation related to the country(ies) of Tax Residence"
+                                        isEditMode={true}
+                                        error={errors?.reasonForNotAddingPreviousPersonalIncomeTaxJurisdictionCountryAsCountryOfTaxResidence?.explanationType?.message}
+                                    />
+                                    <Collapse
+                                        in={reasonForNotAddingPreviousPersonalIncomeTax?.explanationType === 'OTHERS'}
+                                        timeout={250}
+                                        mountOnEnter
+                                        unmountOnExit
+                                    >
+                                        <ControlledTextField
+                                            name="reasonForNotAddingPreviousPersonalIncomeTaxJurisdictionCountryAsCountryOfTaxResidence.otherExplanation"
+                                            control={control}
+                                            label="Other Explanation"
+                                            isEditMode={true}
+                                            error={errors?.reasonForNotAddingPreviousPersonalIncomeTaxJurisdictionCountryAsCountryOfTaxResidence?.otherExplanation?.message}
+                                        />
+                                    </Collapse>
                         </Collapse>
                     </div>
                 </Collapse>

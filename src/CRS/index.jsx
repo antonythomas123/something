@@ -150,10 +150,16 @@ const CRS = () => {
     spentMoreThan90DaysInOtherJurisdictionLastYear: null,
     spentMoreThan90DaysCountry: '',
     add90DaysJurisidictionCountryAsCountryOfTaxResidence: null,
-    reasonForNotAdding90DaysJurisidictionCountryAsCountryOfTaxResidence: '',
+    reasonForNotAdding90DaysJurisidictionCountryAsCountryOfTaxResidence: {
+      explanationType: '',
+      otherExplanation: ''
+    },
     jurisdictionFiledIncomeTaxReturnsPreviousYear: '',
     addPreviousPersonalIncomeTaxJurisdictionCountryAsCountryOfTaxResidence: null,
-    reasonForNotAddingPreviousPersonalIncomeTaxJurisdictionCountryAsCountryOfTaxResidence: '',
+    reasonForNotAddingPreviousPersonalIncomeTaxJurisdictionCountryAsCountryOfTaxResidence: {
+      explanationType: '',
+      otherExplanation: ''
+    },
     indiciaCountryDetails: {
       personalIndicia: null,
       personalIndiciaReasonForNotAdding: "",
