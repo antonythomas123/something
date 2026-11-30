@@ -80,6 +80,16 @@ const createCountryResidence = (countryCode = '') => ({
   countryOfTaxResidence: countryCode,
 })
 
+const getTaxResidencies = (crsDetails) => {
+  const details = unwrapCrsDetails(crsDetails)
+
+  return Array.isArray(details?.countryOfTaxResidence)
+    ? details.countryOfTaxResidence
+    : Array.isArray(details?.taxResidencies)
+      ? details.taxResidencies
+      : []
+}
+
 const deriveCountryResidenceAnswer = (countryCode, countryOfTaxResidence) => {
   if (!countryCode) {
     return null
@@ -102,14 +112,13 @@ const unwrapCrsDetails = (crsDetails) => {
   return crsDetails ?? {}
 }
 
-const mapCrsDetailsToFormValues = (crsDetails, defaultValues) => {
+const mapCrsDetailsToFormValues = (crsDetails, defaultValues, fallbackCountryCode = '') => {
   const details = unwrapCrsDetails(crsDetails)
-  const taxResidencies = Array.isArray(details?.countryOfTaxResidence)
-    ? details.countryOfTaxResidence
-    : Array.isArray(details?.taxResidencies)
-      ? details.taxResidencies
-      : []
-  const storedTaxResidencies = taxResidencies.length > 0
+  const taxResidencies = getTaxResidencies(details)
+  const hasRetrievedTaxResidencyCountry = taxResidencies.some(
+    (residency) => Boolean(residency?.countryOfTaxResidence),
+  )
+  const storedTaxResidencies = hasRetrievedTaxResidencyCountry
     ? taxResidencies.map((residency) => ({
       ...createCountryResidence(),
       ...residency,
@@ -118,7 +127,17 @@ const mapCrsDetailsToFormValues = (crsDetails, defaultValues) => {
         ...residency?.investmentSchemeQuestions,
       },
     }))
-    : [createCountryResidence()]
+    : [
+      {
+        ...createCountryResidence(fallbackCountryCode),
+        ...(taxResidencies[0] || {}),
+        countryOfTaxResidence: fallbackCountryCode,
+        investmentSchemeQuestions: {
+          ...initialCountryResidence.investmentSchemeQuestions,
+          ...taxResidencies[0]?.investmentSchemeQuestions,
+        },
+      },
+    ]
 
   const spentMoreThan90DaysCountry = details?.spentMoreThan90DaysCountry ?? ''
   const jurisdictionFiledIncomeTaxReturnsPreviousYear =
@@ -199,12 +218,16 @@ const CRS = () => {
   const [validateIndicia, setValidateIndicia] = useState(false)
   const [showIndiciaQuestions, setShowIndiciaQuestions] = useState(false)
   const [investmentSchemeAnswers, setInvestmentSchemeAnswers] = useState({})
-  const [initialCrsDetails, setInitialCrsDetails] = useState(sampleInitialCrsDetails)
+  const [initialCrsDetails, setInitialCrsDetails] = useState({})
   const indiciaSectionRef = useRef(null)
 
   const indiciaCountries = useMemo(
     () => getCrsIndiciaCountries(kycDetails),
     [kycDetails],
+  )
+
+  const [fallbackCountryCode, setFallbackCountryCode] = useState(
+    indiciaCountries.personal,
   )
 
   const crsSchema = useMemo(
@@ -216,7 +239,7 @@ const CRS = () => {
 
 
   const defaultValues = useMemo(() => ({
-    countryOfTaxResidence: [createCountryResidence()],
+    countryOfTaxResidence: [createCountryResidence(indiciaCountries.personal)],
     holdsResidenceRightsInOtherJurisdiction: null,
     otherResidenceRightsCountry: "",
     spentMoreThan90DaysInOtherJurisdictionLastYear: null,
@@ -244,7 +267,7 @@ const CRS = () => {
       telephone2Indicia: null,
       telephone2IndiciaReasonForNotAdding: '',
     }
-  }), [])
+  }), [indiciaCountries.personal])
 
   const {
     control,
@@ -434,7 +457,18 @@ const CRS = () => {
 
         // Support both a direct payload and the common { data: payload } API shape.
         const crsDetails = response?.data ?? response
-        reset(mapCrsDetailsToFormValues(crsDetails, defaultValues))
+        const hasRetrievedTaxResidencyCountry = getTaxResidencies(crsDetails).some(
+          (residency) => Boolean(residency?.countryOfTaxResidence),
+        )
+
+        reset(mapCrsDetailsToFormValues(
+          crsDetails,
+          defaultValues,
+          indiciaCountries.personal,
+        ))
+        setFallbackCountryCode(
+          hasRetrievedTaxResidencyCountry ? '' : indiciaCountries.personal,
+        )
         setInitialCrsDetails(mapCrsDetailsToPostPayload(crsDetails))
       } catch (error) {
         console.log(error)
@@ -446,7 +480,7 @@ const CRS = () => {
     return () => {
       isMounted = false
     }
-  }, [defaultValues, reset])
+  }, [defaultValues, indiciaCountries.personal, reset])
 
   return (
     <div
@@ -477,11 +511,20 @@ const CRS = () => {
               control={control}
               setValue={setValue}
               trigger={trigger}
-              canRemove={fields.length > 1}
+              canRemove={fields.length > 1 && !(
+                fallbackCountryCode
+                && index === 0
+                && item.countryOfTaxResidence === fallbackCountryCode
+              )}
               onRemove={remove}
               countries={countries}
               selectedCountryCodes={taxResidenceCodes}
               initialCountryOfTaxResidence={item.countryOfTaxResidence}
+              isCountryLocked={Boolean(
+                fallbackCountryCode
+                && index === 0
+                && item.countryOfTaxResidence === fallbackCountryCode
+              )}
               onInvestmentSchemeChange={(answer) => handleInvestmentSchemeChange(item.id, answer)}
             />
           ))}
