@@ -104,7 +104,7 @@ export const createCrsSchema = ({ indiciaCountries = {}, validateIndicia = false
         jurisdictionFiledIncomeTaxReturnsPreviousYear: optionalString(),
         addPreviousPersonalIncomeTaxJurisdictionCountryAsCountryOfTaxResidence: optionalBoolean(),
         reasonForNotAddingPreviousPersonalIncomeTaxJurisdictionCountryAsCountryOfTaxResidence: optionalReason(),
-        indiciaCountryDetails: yup.object({
+        indiciaCountriesDetails: yup.object({
             personalIndicia: optionalBoolean(),
             personalIndiciaReasonForNotAdding: optionalString(),
             employmentIndicia: optionalBoolean(),
@@ -213,7 +213,7 @@ export const createCrsSchema = ({ indiciaCountries = {}, validateIndicia = false
                     .map((residency) => residency?.countryOfTaxResidence)
                     .filter(Boolean),
             )
-            const indiciaCountryDetails = value?.indiciaCountryDetails || {}
+            const indiciaCountriesDetails = value?.indiciaCountriesDetails || {}
 
             const errors = []
 
@@ -221,18 +221,18 @@ export const createCrsSchema = ({ indiciaCountries = {}, validateIndicia = false
                 const countryCode = indiciaCountries?.[countryKey]
                 if (!countryCode || taxResidenceCodes.has(countryCode)) continue
 
-                const answer = indiciaCountryDetails[answerKey]
+                const answer = indiciaCountriesDetails[answerKey]
                 if (answer !== true && answer !== false) {
                     errors.push(this.createError({
-                        path: `indiciaCountryDetails.${answerKey}`,
+                        path: `indiciaCountriesDetails.${answerKey}`,
                         message: 'Field cannot be empty',
                     }))
                     continue
                 }
 
-                if (answer === false && !indiciaCountryDetails[reasonKey]) {
+                if (answer === false && !indiciaCountriesDetails[reasonKey]) {
                     errors.push(this.createError({
-                        path: `indiciaCountryDetails.${reasonKey}`,
+                        path: `indiciaCountriesDetails.${reasonKey}`,
                         message: 'Field cannot be empty',
                     }))
                 }

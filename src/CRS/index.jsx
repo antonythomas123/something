@@ -94,9 +94,9 @@ const mapCrsDetailsToFormValues = (crsDetails, defaultValues) => {
     reasonForNotAddingPreviousPersonalIncomeTaxJurisdictionCountryAsCountryOfTaxResidence:
       crsDetails?.reasonForNotAddingPreviousPersonalIncomeTaxJurisdictionCountryAsCountryOfTaxResidence
       ?? defaultValues.reasonForNotAddingPreviousPersonalIncomeTaxJurisdictionCountryAsCountryOfTaxResidence,
-    indiciaCountryDetails: {
-      ...defaultValues.indiciaCountryDetails,
-      ...crsDetails?.indiciaCountryDetails,
+    indiciaCountriesDetails: {
+      ...defaultValues.indiciaCountriesDetails,
+      ...crsDetails?.indiciaCountriesDetails,
     },
   }
 }
@@ -160,7 +160,7 @@ const CRS = () => {
       explanationType: '',
       otherExplanation: ''
     },
-    indiciaCountryDetails: {
+    indiciaCountriesDetails: {
       personalIndicia: null,
       personalIndiciaReasonForNotAdding: "",
       employmentIndicia: null,
@@ -308,7 +308,7 @@ const CRS = () => {
     const missingIndiciaFields = getMissingIndiciaFields({
       taxResidencies: values.taxResidencies,
       indiciaCountries,
-      indiciaCountryDetails: values.indiciaCountryDetails,
+      indiciaCountriesDetails: values.indiciaCountriesDetails,
     })
 
     if (missingIndiciaFields.length > 0) {
@@ -339,7 +339,7 @@ const CRS = () => {
     const missingIndiciaFields = getMissingIndiciaFields({
       taxResidencies: values.taxResidencies,
       indiciaCountries,
-      indiciaCountryDetails: values.indiciaCountryDetails,
+      indiciaCountriesDetails: values.indiciaCountriesDetails,
     })
 
     if (missingIndiciaFields.length > 0) {

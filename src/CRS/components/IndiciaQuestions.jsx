@@ -21,8 +21,8 @@ const IndiciaQuestions = ({
     onAddCountry,
 }) => {
     const { errors } = useFormState({ control })
-    const watchedIndiciaCountryDetails = useWatch({ control, name: 'indiciaCountryDetails' })
-    const indiciaCountryDetails = useMemo(
+    const watchedIndiciaCountryDetails = useWatch({ control, name: 'indiciaCountriesDetails' })
+    const indiciaCountriesDetails = useMemo(
         () => watchedIndiciaCountryDetails || {},
         [watchedIndiciaCountryDetails],
     )
@@ -36,8 +36,8 @@ const IndiciaQuestions = ({
     })
 
     const handleIndiciaAnswer = ({ answerKey, countryKey, reasonKey }, answer) => {
-        const answerName = `indiciaCountryDetails.${answerKey}`
-        const reasonName = `indiciaCountryDetails.${reasonKey}`
+        const answerName = `indiciaCountriesDetails.${answerKey}`
+        const reasonName = `indiciaCountriesDetails.${reasonKey}`
 
         if (answer === true) {
             const wasAdded = onAddCountry(indiciaCountries[countryKey])
@@ -60,7 +60,7 @@ const IndiciaQuestions = ({
             {indiciaFields.map(({ answerKey, countryKey, reasonKey }) => {
                 const countryCode = indiciaCountries[countryKey]
                 const countryName = countries?.find((country) => country?.value === countryCode)?.name
-                const answer = indiciaCountryDetails[answerKey]
+                const answer = indiciaCountriesDetails[answerKey]
                 const field = CRS_INDICIA_FIELDS.find((item) => item.answerKey === answerKey)
                 const isVisible = !selectedCountryCodes?.includes(countryCode)
                     || answer === true
@@ -74,12 +74,12 @@ const IndiciaQuestions = ({
                     >
                         <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
                             <ControlledRadioGroup
-                                name={`indiciaCountryDetails.${answerKey}`}
+                                name={`indiciaCountriesDetails.${answerKey}`}
                                 control={control}
                                 option1="Yes"
                                 option2="No"
                                 label={`Do you want to add ${countryName || 'this country'} completed in the ${field?.fieldLabel} field as country of tax residence?`}
-                                error={errors?.indiciaCountryDetails?.[answerKey]?.message}
+                                error={errors?.indiciaCountriesDetails?.[answerKey]?.message}
                                 onChange={(nextAnswer) => handleIndiciaAnswer(
                                     { answerKey, countryKey, reasonKey },
                                     nextAnswer,
@@ -93,12 +93,12 @@ const IndiciaQuestions = ({
                                 unmountOnExit
                             >
                                 <ControlledSelect
-                                    name={`indiciaCountryDetails.${reasonKey}`}
+                                    name={`indiciaCountriesDetails.${reasonKey}`}
                                     control={control}
                                     options={REASON_OPTIONS}
                                     label={`Reasonable Explanation related to the country(ies) of Tax Residence${countryName ? ` (${countryName})` : ''}`}
                                     isEditMode={true}
-                                    error={errors?.indiciaCountryDetails?.[reasonKey]?.message}
+                                    error={errors?.indiciaCountriesDetails?.[reasonKey]?.message}
                                 />
                             </Collapse>
                         </div>

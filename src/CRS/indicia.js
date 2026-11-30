@@ -57,7 +57,7 @@ export const getCrsIndiciaCountries = (kycDetails) => ({
 export const getMissingIndiciaFields = ({
     taxResidencies = [],
     indiciaCountries = {},
-    indiciaCountryDetails = {},
+    indiciaCountriesDetails = {},
 }) => {
     const selectedCountryCodes = new Set(
         taxResidencies
@@ -67,7 +67,7 @@ export const getMissingIndiciaFields = ({
 
     return CRS_INDICIA_FIELDS.filter(({ answerKey, countryKey }) => {
         const countryCode = indiciaCountries?.[countryKey]
-        const answer = indiciaCountryDetails?.[answerKey]
+        const answer = indiciaCountriesDetails?.[answerKey]
 
         return Boolean(countryCode)
             && !selectedCountryCodes.has(countryCode)
