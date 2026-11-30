@@ -7,6 +7,7 @@ const LABEL_BOTTOM_OFFSET = 8
 export const useAutoGrowingField = (label) => {
     const fieldRef = useRef(null)
     const labelRef = useRef(null)
+    const updateFrameRef = useRef(null)
     const [fieldHeight, setFieldHeight] = useState(DEFAULT_FIELD_HEIGHT)
     const [labelHeight, setLabelHeight] = useState(0)
 
@@ -32,27 +33,44 @@ export const useAutoGrowingField = (label) => {
         ))
     }, [])
 
+    const scheduleFieldHeightUpdate = useCallback(() => {
+        if (updateFrameRef.current !== null) return
+
+        if (typeof requestAnimationFrame === 'undefined') {
+            updateFieldHeight()
+            return
+        }
+
+        updateFrameRef.current = requestAnimationFrame(() => {
+            updateFrameRef.current = null
+            updateFieldHeight()
+        })
+    }, [updateFieldHeight])
+
     useLayoutEffect(() => {
         updateFieldHeight()
-
-        const frameId = typeof requestAnimationFrame === 'undefined'
-            ? undefined
-            : requestAnimationFrame(updateFieldHeight)
+        scheduleFieldHeightUpdate()
 
         if (typeof ResizeObserver === 'undefined' || !labelRef.current) {
             return () => {
-                if (frameId !== undefined) cancelAnimationFrame(frameId)
+                if (updateFrameRef.current !== null) {
+                    cancelAnimationFrame(updateFrameRef.current)
+                    updateFrameRef.current = null
+                }
             }
         }
 
-        const observer = new ResizeObserver(updateFieldHeight)
+        const observer = new ResizeObserver(scheduleFieldHeightUpdate)
         observer.observe(labelRef.current)
 
         return () => {
             observer.disconnect()
-            if (frameId !== undefined) cancelAnimationFrame(frameId)
+            if (updateFrameRef.current !== null) {
+                cancelAnimationFrame(updateFrameRef.current)
+                updateFrameRef.current = null
+            }
         }
-    }, [label, updateFieldHeight])
+    }, [label, scheduleFieldHeightUpdate, updateFieldHeight])
 
     return { fieldRef, labelRef, fieldHeight, labelHeight }
 }
