@@ -170,6 +170,12 @@ export const createCrsSchema = ({ indiciaCountries = {}, validateIndicia = false
                         && value?.add90DaysJurisidictionCountryAsCountryOfTaxResidence !== false) {
                         requireField('add90DaysJurisidictionCountryAsCountryOfTaxResidence')
                     }
+
+                    if (spentCountryIsAdditional
+                        && value?.add90DaysJurisidictionCountryAsCountryOfTaxResidence === false
+                        && !value?.reasonForNotAdding90DaysJurisidictionCountryAsCountryOfTaxResidence?.explanationType) {
+                        requireField('reasonForNotAdding90DaysJurisidictionCountryAsCountryOfTaxResidence.explanationType')
+                    }
                 }
 
             }
@@ -185,6 +191,12 @@ export const createCrsSchema = ({ indiciaCountries = {}, validateIndicia = false
                     && value?.addPreviousPersonalIncomeTaxJurisdictionCountryAsCountryOfTaxResidence !== true
                     && value?.addPreviousPersonalIncomeTaxJurisdictionCountryAsCountryOfTaxResidence !== false) {
                     requireField('addPreviousPersonalIncomeTaxJurisdictionCountryAsCountryOfTaxResidence')
+                }
+
+                if (incomeTaxCountryIsAdditional
+                    && value?.addPreviousPersonalIncomeTaxJurisdictionCountryAsCountryOfTaxResidence === false
+                    && !value?.reasonForNotAddingPreviousPersonalIncomeTaxJurisdictionCountryAsCountryOfTaxResidence?.explanationType) {
+                    requireField('reasonForNotAddingPreviousPersonalIncomeTaxJurisdictionCountryAsCountryOfTaxResidence.explanationType')
                 }
             }
 
