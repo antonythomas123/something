@@ -86,7 +86,6 @@ export const AUTO_TIN_VALIDATIONS = {
         acceptSpecialChar: false
     },
     GI: {
-        min: 6,
         max: 6,
         isAlphaNumeric: false,
         acceptSpecialChar: false
@@ -188,7 +187,6 @@ export const AUTO_TIN_VALIDATIONS = {
         acceptSpecialChar: false
     },
     MY: {
-        min: 14,
         max: 14,
         isAlphaNumeric: true,
         acceptSpecialChar: true

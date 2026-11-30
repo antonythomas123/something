@@ -52,7 +52,13 @@ export const createCrsSchema = ({ indiciaCountries = {}, validateIndicia = false
                         })
                     }
 
-                    if (value.length >= rule.min && value.length <= rule.max) return true
+                    if (value.length > rule.max) {
+                        return this.createError({
+                            message: `It must not exceed ${rule.max} characters`,
+                        })
+                    }
+
+                    if (rule.min === undefined || value.length >= rule.min) return true
 
                     const template = rule.min === rule.max
                         ? `It should be exactly ${rule.min} characters`
