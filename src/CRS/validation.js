@@ -9,7 +9,10 @@ export const createCrsSchema = ({ indiciaCountries = {}, validateIndicia = false
     const optionalBoolean = () => yup.boolean().nullable().notRequired()
     const optionalReason = () => yup.object({
         explanationType: optionalString(),
-        otherExplanation: optionalString(),
+        otherExplanation: optionalString().when('explanationType', {
+            is: 'OTHERS',
+            then: (schema) => schema.required("Field cannot be empty"),
+        }),
     }).nullable().notRequired()
 
     const taxResidenciesSchema = yup.object({
