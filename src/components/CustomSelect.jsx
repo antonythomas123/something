@@ -76,6 +76,7 @@ const CustomSelect = ({
     const [search, setSearch] = useState(searchText)
     const { fieldRef, labelRef, fieldHeight, labelHeight } = useAutoGrowingField(label)
     const inputPaddingTop = `${Math.max(25, labelHeight + 4)}px`
+    const selectFieldHeight = Math.max(fieldHeight, labelHeight + 32)
 
     const optionNames = useMemo(
         () => new Map(options.map((option) => [option?.value, option?.name])),
@@ -195,7 +196,7 @@ const CustomSelect = ({
                         fontSize: '14px',
                         fontWeight: 500,
                         height: 'auto',
-                        minHeight: `${fieldHeight}px`,
+                        minHeight: `${selectFieldHeight}px`,
                         paddingInline: flagIcon ? "20px" : "",
                         "&:hover": {
                             backgroundColor: "transparent"
@@ -219,8 +220,8 @@ const CustomSelect = ({
                         color: "#67707D",
                         fontSize: "14px",
                         fontWeight: 500,
-                        width: "calc(100% - 24px)",
-                        maxWidth: "calc(100% - 24px)",
+                        width: "calc(100% - 64px)",
+                        maxWidth: "calc(100% - 64px)",
                         whiteSpace: "normal",
                         overflow: "visible",
                         textOverflow: "clip",

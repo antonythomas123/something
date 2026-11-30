@@ -15,7 +15,10 @@ export const useAutoGrowingField = (label) => {
 
         if (!labelElement) return
 
-        const measuredLabelHeight = Math.ceil(labelElement.scrollHeight)
+        const measuredLabelHeight = Math.ceil(Math.max(
+            labelElement.scrollHeight,
+            labelElement.getBoundingClientRect().height,
+        ))
         const nextHeight = Math.max(
             DEFAULT_FIELD_HEIGHT,
             measuredLabelHeight + LABEL_TOP_OFFSET + LABEL_BOTTOM_OFFSET,
@@ -32,14 +35,23 @@ export const useAutoGrowingField = (label) => {
     useLayoutEffect(() => {
         updateFieldHeight()
 
+        const frameId = typeof requestAnimationFrame === 'undefined'
+            ? undefined
+            : requestAnimationFrame(updateFieldHeight)
+
         if (typeof ResizeObserver === 'undefined' || !labelRef.current) {
-            return undefined
+            return () => {
+                if (frameId !== undefined) cancelAnimationFrame(frameId)
+            }
         }
 
         const observer = new ResizeObserver(updateFieldHeight)
         observer.observe(labelRef.current)
 
-        return () => observer.disconnect()
+        return () => {
+            observer.disconnect()
+            if (frameId !== undefined) cancelAnimationFrame(frameId)
+        }
     }, [label, updateFieldHeight])
 
     return { fieldRef, labelRef, fieldHeight, labelHeight }
