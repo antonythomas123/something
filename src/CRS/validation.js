@@ -100,7 +100,7 @@ export const createCrsSchema = ({ indiciaCountries = {}, validateIndicia = false
         spentMoreThan90DaysInOtherJurisdictionLastYear: optionalBoolean(),
         spentMoreThan90DaysCountry: optionalString(),
         add90DaysJurisidictionCountryAsCountryOfTaxResidence: optionalBoolean(),
-        reasonForNotAdding90DaysJurisidictionCountryAsCountryOfTaxResidence: optionalReason(),
+        reasonForNotAdding90DaysJurisdictionCountryAsCountryOfTaxResidence: optionalReason(),
         jurisdictionFiledIncomeTaxReturnsPreviousYear: optionalString(),
         addPreviousPersonalIncomeTaxJurisdictionCountryAsCountryOfTaxResidence: optionalBoolean(),
         reasonForNotAddingPreviousPersonalIncomeTaxJurisdictionCountryAsCountryOfTaxResidence: optionalReason(),
@@ -173,8 +173,8 @@ export const createCrsSchema = ({ indiciaCountries = {}, validateIndicia = false
 
                     if (spentCountryIsAdditional
                         && value?.add90DaysJurisidictionCountryAsCountryOfTaxResidence === false
-                        && !value?.reasonForNotAdding90DaysJurisidictionCountryAsCountryOfTaxResidence?.explanationType) {
-                        requireField('reasonForNotAdding90DaysJurisidictionCountryAsCountryOfTaxResidence.explanationType')
+                        && !value?.reasonForNotAdding90DaysJurisdictionCountryAsCountryOfTaxResidence?.explanationType) {
+                        requireField('reasonForNotAdding90DaysJurisdictionCountryAsCountryOfTaxResidence.explanationType')
                     }
                 }
 

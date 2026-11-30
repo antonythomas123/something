@@ -82,9 +82,9 @@ const mapCrsDetailsToFormValues = (crsDetails, defaultValues) => {
     // already in taxResidencies, it was added; otherwise it was not added.
     add90DaysJurisidictionCountryAsCountryOfTaxResidence:
       deriveCountryResidenceAnswer(spentMoreThan90DaysCountry, storedTaxResidencies),
-    reasonForNotAdding90DaysJurisidictionCountryAsCountryOfTaxResidence:
-      crsDetails?.reasonForNotAdding90DaysJurisidictionCountryAsCountryOfTaxResidence
-      ?? defaultValues.reasonForNotAdding90DaysJurisidictionCountryAsCountryOfTaxResidence,
+    reasonForNotAdding90DaysJurisdictionCountryAsCountryOfTaxResidence:
+      crsDetails?.reasonForNotAdding90DaysJurisdictionCountryAsCountryOfTaxResidence
+      ?? defaultValues.reasonForNotAdding90DaysJurisdictionCountryAsCountryOfTaxResidence,
     jurisdictionFiledIncomeTaxReturnsPreviousYear,
     addPreviousPersonalIncomeTaxJurisdictionCountryAsCountryOfTaxResidence:
       deriveCountryResidenceAnswer(
@@ -150,7 +150,7 @@ const CRS = () => {
     spentMoreThan90DaysInOtherJurisdictionLastYear: null,
     spentMoreThan90DaysCountry: '',
     add90DaysJurisidictionCountryAsCountryOfTaxResidence: null,
-    reasonForNotAdding90DaysJurisidictionCountryAsCountryOfTaxResidence: {
+    reasonForNotAdding90DaysJurisdictionCountryAsCountryOfTaxResidence: {
       explanationType: '',
       otherExplanation: ''
     },

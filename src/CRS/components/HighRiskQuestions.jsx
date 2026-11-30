@@ -45,7 +45,7 @@ const HighRiskQuestions = ({
     })
     const reasonForNotAdding90Days = useWatch({
         control,
-        name: 'reasonForNotAdding90DaysJurisidictionCountryAsCountryOfTaxResidence',
+        name: 'reasonForNotAdding90DaysJurisdictionCountryAsCountryOfTaxResidence',
     })
     const reasonForNotAddingPreviousPersonalIncomeTax = useWatch({
         control,
@@ -89,7 +89,7 @@ const HighRiskQuestions = ({
 
     const handleSpentMoreThan90DaysCountryChange = () => {
         setValue('add90DaysJurisidictionCountryAsCountryOfTaxResidence', null)
-        setValue('reasonForNotAdding90DaysJurisidictionCountryAsCountryOfTaxResidence', { ...EMPTY_REASON })
+        setValue('reasonForNotAdding90DaysJurisdictionCountryAsCountryOfTaxResidence', { ...EMPTY_REASON })
     }
 
     const handleAddSpentMoreThan90DaysCountryChange = (answer) => {
@@ -99,11 +99,11 @@ const HighRiskQuestions = ({
             if (wasAdded === false) {
                 setValue('spentMoreThan90DaysCountry', '')
                 setValue('add90DaysJurisidictionCountryAsCountryOfTaxResidence', null)
-                setValue('reasonForNotAdding90DaysJurisidictionCountryAsCountryOfTaxResidence', { ...EMPTY_REASON })
+                setValue('reasonForNotAdding90DaysJurisdictionCountryAsCountryOfTaxResidence', { ...EMPTY_REASON })
                 return
             }
 
-            setValue('reasonForNotAdding90DaysJurisidictionCountryAsCountryOfTaxResidence', { ...EMPTY_REASON })
+            setValue('reasonForNotAdding90DaysJurisdictionCountryAsCountryOfTaxResidence', { ...EMPTY_REASON })
         }
     }
 
@@ -152,7 +152,7 @@ const HighRiskQuestions = ({
         ) {
             setValue('spentMoreThan90DaysCountry', '')
             setValue('add90DaysJurisidictionCountryAsCountryOfTaxResidence', null)
-            setValue('reasonForNotAdding90DaysJurisidictionCountryAsCountryOfTaxResidence', { ...EMPTY_REASON })
+            setValue('reasonForNotAdding90DaysJurisdictionCountryAsCountryOfTaxResidence', { ...EMPTY_REASON })
         }
 
         if (
@@ -257,12 +257,12 @@ const HighRiskQuestions = ({
                                     unmountOnExit
                                 >
                                     <ControlledSelect
-                                        name="reasonForNotAdding90DaysJurisidictionCountryAsCountryOfTaxResidence.explanationType"
+                                        name="reasonForNotAdding90DaysJurisdictionCountryAsCountryOfTaxResidence.explanationType"
                                         control={control}
                                         options={REASON_OPTIONS}
                                         label="Account Holder Reasonable Explanation related to the country(ies) of Tax Residence"
                                         isEditMode={true}
-                                        error={errors?.reasonForNotAdding90DaysJurisidictionCountryAsCountryOfTaxResidence?.explanationType?.message}
+                                        error={errors?.reasonForNotAdding90DaysJurisdictionCountryAsCountryOfTaxResidence?.explanationType?.message}
                                     />
                                     <Collapse
                                         in={reasonForNotAdding90Days?.explanationType === 'OTHERS'}
@@ -271,11 +271,11 @@ const HighRiskQuestions = ({
                                         unmountOnExit
                                     >
                                         <ControlledTextField
-                                            name="reasonForNotAdding90DaysJurisidictionCountryAsCountryOfTaxResidence.otherExplanation"
+                                            name="reasonForNotAdding90DaysJurisdictionCountryAsCountryOfTaxResidence.otherExplanation"
                                             control={control}
                                             label="Other Explanation"
                                             isEditMode={true}
-                                            error={errors?.reasonForNotAdding90DaysJurisidictionCountryAsCountryOfTaxResidence?.otherExplanation?.message}
+                                            error={errors?.reasonForNotAdding90DaysJurisdictionCountryAsCountryOfTaxResidence?.otherExplanation?.message}
                                         />
                                     </Collapse>
                                 </Collapse>
