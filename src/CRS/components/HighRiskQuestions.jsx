@@ -23,7 +23,7 @@ const HighRiskQuestions = ({
     countries,
     selectedCountryCodes,
     onAddCountry,
-    taxResidencies,
+    countryOfTaxResidence,
     hasInvestmentSchemeResidence,
 }) => {
     const { errors } = useFormState({ control })
@@ -53,7 +53,7 @@ const HighRiskQuestions = ({
     })
     const previousSelectedCountryCodes = useRef(selectedCountryCodes)
 
-    const highRiskResidencies = (taxResidencies || []).filter((residency) => (
+    const highRiskResidencies = (countryOfTaxResidence || []).filter((residency) => (
         HIGH_RISK_COUNTRIES.includes(residency?.countryOfTaxResidence)
     ))
 

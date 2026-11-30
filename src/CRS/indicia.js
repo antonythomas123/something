@@ -55,12 +55,12 @@ export const getCrsIndiciaCountries = (kycDetails) => ({
 })
 
 export const getMissingIndiciaFields = ({
-    taxResidencies = [],
+    countryOfTaxResidence = [],
     indiciaCountries = {},
     indiciaCountriesDetails = {},
 }) => {
     const selectedCountryCodes = new Set(
-        taxResidencies
+        countryOfTaxResidence
             .map((residency) => residency?.countryOfTaxResidence)
             .filter(Boolean),
     )

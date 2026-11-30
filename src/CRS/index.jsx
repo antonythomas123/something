@@ -39,12 +39,12 @@ const createCountryResidence = (countryCode = '') => ({
   countryOfTaxResidence: countryCode,
 })
 
-const deriveCountryResidenceAnswer = (countryCode, taxResidencies) => {
+const deriveCountryResidenceAnswer = (countryCode, countryOfTaxResidence) => {
   if (!countryCode) {
     return null
   }
 
-  return taxResidencies.some(
+  return countryOfTaxResidence.some(
     (residency) => residency?.countryOfTaxResidence === countryCode,
   )
 }
@@ -68,7 +68,7 @@ const mapCrsDetailsToFormValues = (crsDetails, defaultValues) => {
 
   return {
     ...defaultValues,
-    taxResidencies: storedTaxResidencies,
+    countryOfTaxResidence: storedTaxResidencies,
     holdsResidenceRightsInOtherJurisdiction:
       crsDetails?.holdsResidenceRightsInOtherJurisdiction
       ?? defaultValues.holdsResidenceRightsInOtherJurisdiction,
@@ -144,7 +144,7 @@ const CRS = () => {
 
 
   const defaultValues = useMemo(() => ({
-    taxResidencies: [createCountryResidence()],
+    countryOfTaxResidence: [createCountryResidence()],
     holdsResidenceRightsInOtherJurisdiction: null,
     otherResidenceRightsCountry: "",
     spentMoreThan90DaysInOtherJurisdictionLastYear: null,
@@ -194,7 +194,7 @@ const CRS = () => {
 
   const { fields, append, remove, } = useFieldArray({
     control,
-    name: "taxResidencies"
+    name: "countryOfTaxResidence"
   })
 
   const countries = countriesData
@@ -202,7 +202,7 @@ const CRS = () => {
   const [showMaxCountriesMessage, setShowMaxCountriesMessage] = useState(false)
 
 
-  const watchedTaxResidencies = useWatch({ control, name: 'taxResidencies' }) || []
+  const watchedTaxResidencies = useWatch({ control, name: 'countryOfTaxResidence' }) || []
 
   // A row appended programmatically (e.g. from an indicia "Yes") can be missing its country
   // in the watched value, so fall back to the value the row was created with.
@@ -224,7 +224,7 @@ const CRS = () => {
   // "Field cannot be empty". Write the country the row was created with back into the form.
   const restoreRowCountries = useCallback(() => {
     fields.forEach((item, index) => {
-      const path = `taxResidencies.${index}.countryOfTaxResidence`
+      const path = `countryOfTaxResidence.${index}.countryOfTaxResidence`
 
       if (item.countryOfTaxResidence && !getValues(path)) {
         setValue(path, item.countryOfTaxResidence)
@@ -276,7 +276,7 @@ const CRS = () => {
 
     if (emptyRowIndex !== -1) {
       setValue(
-        `taxResidencies.${emptyRowIndex}.countryOfTaxResidence`,
+        `countryOfTaxResidence.${emptyRowIndex}.countryOfTaxResidence`,
         countryCode,
         { shouldDirty: true, shouldValidate: true },
       )
@@ -293,7 +293,7 @@ const CRS = () => {
     const newCountryIndex = fields.length
     append(createCountryResidence(countryCode))
     setValue(
-      `taxResidencies.${newCountryIndex}.countryOfTaxResidence`,
+      `countryOfTaxResidence.${newCountryIndex}.countryOfTaxResidence`,
       countryCode,
       { shouldDirty: true, shouldValidate: true },
     )
@@ -306,7 +306,7 @@ const CRS = () => {
     setValidateIndicia(true)
 
     const missingIndiciaFields = getMissingIndiciaFields({
-      taxResidencies: values.taxResidencies,
+      countryOfTaxResidence: values.countryOfTaxResidence,
       indiciaCountries,
       indiciaCountriesDetails: values.indiciaCountriesDetails,
     })
@@ -337,7 +337,7 @@ const CRS = () => {
   const onInvalid = () => {
     const values = getValues()
     const missingIndiciaFields = getMissingIndiciaFields({
-      taxResidencies: values.taxResidencies,
+      countryOfTaxResidence: values.countryOfTaxResidence,
       indiciaCountries,
       indiciaCountriesDetails: values.indiciaCountriesDetails,
     })
@@ -421,7 +421,7 @@ const CRS = () => {
             countries={countries}
             selectedCountryCodes={taxResidenceCodes}
             onAddCountry={appendCountryIfMissing}
-            taxResidencies={countryOfTaxResidence}
+            countryOfTaxResidence={countryOfTaxResidence}
             hasInvestmentSchemeResidence={hasInvestmentSchemeResidence}
           />
 

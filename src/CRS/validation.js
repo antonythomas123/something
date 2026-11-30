@@ -94,7 +94,7 @@ export const createCrsSchema = ({ indiciaCountries = {}, validateIndicia = false
     )
 
     const schema = yup.object({
-        taxResidencies: yup.array().min(1, "At least one country is required").required("At least one country is required").of(taxResidenciesSchema),
+        countryOfTaxResidence: yup.array().min(1, "At least one country is required").required("At least one country is required").of(taxResidenciesSchema),
         holdsResidenceRightsInOtherJurisdiction: optionalBoolean(),
         otherResidenceRightsCountry: optionalString(),
         spentMoreThan90DaysInOtherJurisdictionLastYear: optionalBoolean(),
@@ -122,8 +122,8 @@ export const createCrsSchema = ({ indiciaCountries = {}, validateIndicia = false
         'high-risk-country-questions',
         'Field cannot be empty',
         function validateHighRiskCountryQuestions(value) {
-            const taxResidencies = value?.taxResidencies || []
-            const highRiskResidencies = taxResidencies.filter((residency) => (
+            const countryOfTaxResidence = value?.countryOfTaxResidence || []
+            const highRiskResidencies = countryOfTaxResidence.filter((residency) => (
                 HIGH_RISK_COUNTRIES.includes(residency?.countryOfTaxResidence)
             ))
             const hasInvestmentSchemeResidence = highRiskResidencies.some(
@@ -161,7 +161,7 @@ export const createCrsSchema = ({ indiciaCountries = {}, validateIndicia = false
                 if (!value?.spentMoreThan90DaysCountry) {
                     requireField('spentMoreThan90DaysCountry')
                 } else {
-                    const spentCountryIsAdditional = !taxResidencies.some(
+                    const spentCountryIsAdditional = !countryOfTaxResidence.some(
                         (residency) => residency?.countryOfTaxResidence === value.spentMoreThan90DaysCountry,
                     )
 
@@ -183,7 +183,7 @@ export const createCrsSchema = ({ indiciaCountries = {}, validateIndicia = false
             if (!value?.jurisdictionFiledIncomeTaxReturnsPreviousYear) {
                 requireField('jurisdictionFiledIncomeTaxReturnsPreviousYear')
             } else {
-                const incomeTaxCountryIsAdditional = !taxResidencies.some(
+                const incomeTaxCountryIsAdditional = !countryOfTaxResidence.some(
                     (residency) => residency?.countryOfTaxResidence === value.jurisdictionFiledIncomeTaxReturnsPreviousYear,
                 )
 
@@ -209,7 +209,7 @@ export const createCrsSchema = ({ indiciaCountries = {}, validateIndicia = false
             if (!validateIndicia) return true
 
             const taxResidenceCodes = new Set(
-                (value?.taxResidencies || [])
+                (value?.countryOfTaxResidence || [])
                     .map((residency) => residency?.countryOfTaxResidence)
                     .filter(Boolean),
             )

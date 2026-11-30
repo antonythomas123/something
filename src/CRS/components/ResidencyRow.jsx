@@ -22,9 +22,9 @@ const ResidencyRow = ({
     onInvestmentSchemeChange,
 }) => {
     const UNITED_STATES_COUNTRY_CODE = 'US'
-    const base = `taxResidencies.${index}`
+    const base = `countryOfTaxResidence.${index}`
     const { errors } = useFormState({ control, name: base })
-    const rowErrors = errors?.taxResidencies?.[index]
+    const rowErrors = errors?.countryOfTaxResidence?.[index]
 
     const notApplicableTIN = useWatch({ control, name: `${base}.tinNotAvailable` })
     const watchedCountryOfTaxResidenceCode = useWatch({ control, name: `${base}.countryOfTaxResidence` })
