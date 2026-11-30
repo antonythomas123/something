@@ -17,8 +17,49 @@ import {
   updateCrs,
   verifyCrs,
 } from '../services/crs.services'
+import { getChangedFields } from '../helpers/getChangedFields'
 
 const MAX_COUNTRIES = 5
+
+const sampleInitialCrsDetails = {
+  countryOfTaxResidence: [{
+    countryOfTaxResidence: 'AE',
+    tin: '123456789',
+    tinNotAvailable: false,
+    tinReason: '',
+    reasonBExplanation: '',
+    investmentSchemeQuestions: {
+      obtainedResidenceRightsByInvestmentScheme: null,
+    },
+  }],
+  holdsResidenceRightsInOtherJurisdiction: false,
+  otherResidenceRightsCountry: '',
+  spentMoreThan90DaysInOtherJurisdictionLastYear: false,
+  spentMoreThan90DaysCountry: '',
+  add90DaysJurisidictionCountryAsCountryOfTaxResidence: null,
+  reasonForNotAdding90DaysJurisdictionCountryAsCountryOfTaxResidence: {
+    explanationType: '',
+    otherExplanation: '',
+  },
+  jurisdictionFiledIncomeTaxReturnsPreviousYear: '',
+  addPreviousPersonalIncomeTaxJurisdictionCountryAsCountryOfTaxResidence: null,
+  reasonForNotAddingPreviousPersonalIncomeTaxJurisdictionCountryAsCountryOfTaxResidence: {
+    explanationType: '',
+    otherExplanation: '',
+  },
+  indiciaCountriesDetails: {
+    personalIndicia: null,
+    personalIndiciaReasonForNotAdding: '',
+    employmentIndicia: null,
+    employmentIndiciaReasonForNotAdding: '',
+    residentialIndicia: null,
+    residentialIndiciaReasonForNotAdding: '',
+    telephone1Indicia: null,
+    telephone1IndiciaReasonForNotAdding: '',
+    telephone2Indicia: null,
+    telephone2IndiciaReasonForNotAdding: '',
+  },
+}
 
 const initialCountryResidence = {
   countryOfTaxResidence: "",
@@ -49,10 +90,27 @@ const deriveCountryResidenceAnswer = (countryCode, countryOfTaxResidence) => {
   )
 }
 
+const unwrapCrsDetails = (crsDetails) => {
+  if (crsDetails?.taxResidency) {
+    return crsDetails.taxResidency
+  }
+
+  if (crsDetails?.taxResidencies && !Array.isArray(crsDetails.taxResidencies)) {
+    return crsDetails.taxResidencies
+  }
+
+  return crsDetails ?? {}
+}
+
 const mapCrsDetailsToFormValues = (crsDetails, defaultValues) => {
-  const storedTaxResidencies = Array.isArray(crsDetails?.taxResidencies)
-    && crsDetails.taxResidencies.length > 0
-    ? crsDetails.taxResidencies.map((residency) => ({
+  const details = unwrapCrsDetails(crsDetails)
+  const taxResidencies = Array.isArray(details?.countryOfTaxResidence)
+    ? details.countryOfTaxResidence
+    : Array.isArray(details?.taxResidencies)
+      ? details.taxResidencies
+      : []
+  const storedTaxResidencies = taxResidencies.length > 0
+    ? taxResidencies.map((residency) => ({
       ...createCountryResidence(),
       ...residency,
       investmentSchemeQuestions: {
@@ -62,20 +120,20 @@ const mapCrsDetailsToFormValues = (crsDetails, defaultValues) => {
     }))
     : [createCountryResidence()]
 
-  const spentMoreThan90DaysCountry = crsDetails?.spentMoreThan90DaysCountry ?? ''
+  const spentMoreThan90DaysCountry = details?.spentMoreThan90DaysCountry ?? ''
   const jurisdictionFiledIncomeTaxReturnsPreviousYear =
-    crsDetails?.jurisdictionFiledIncomeTaxReturnsPreviousYear ?? ''
+    details?.jurisdictionFiledIncomeTaxReturnsPreviousYear ?? ''
 
   return {
     ...defaultValues,
     countryOfTaxResidence: storedTaxResidencies,
     holdsResidenceRightsInOtherJurisdiction:
-      crsDetails?.holdsResidenceRightsInOtherJurisdiction
+      details?.holdsResidenceRightsInOtherJurisdiction
       ?? defaultValues.holdsResidenceRightsInOtherJurisdiction,
     otherResidenceRightsCountry:
-      crsDetails?.otherResidenceRightsCountry ?? defaultValues.otherResidenceRightsCountry,
+      details?.otherResidenceRightsCountry ?? defaultValues.otherResidenceRightsCountry,
     spentMoreThan90DaysInOtherJurisdictionLastYear:
-      crsDetails?.spentMoreThan90DaysInOtherJurisdictionLastYear
+      details?.spentMoreThan90DaysInOtherJurisdictionLastYear
       ?? defaultValues.spentMoreThan90DaysInOtherJurisdictionLastYear,
     spentMoreThan90DaysCountry,
     // These fields are not returned by the API. If the dependent country is
@@ -83,7 +141,7 @@ const mapCrsDetailsToFormValues = (crsDetails, defaultValues) => {
     add90DaysJurisidictionCountryAsCountryOfTaxResidence:
       deriveCountryResidenceAnswer(spentMoreThan90DaysCountry, storedTaxResidencies),
     reasonForNotAdding90DaysJurisdictionCountryAsCountryOfTaxResidence:
-      crsDetails?.reasonForNotAdding90DaysJurisdictionCountryAsCountryOfTaxResidence
+      details?.reasonForNotAdding90DaysJurisdictionCountryAsCountryOfTaxResidence
       ?? defaultValues.reasonForNotAdding90DaysJurisdictionCountryAsCountryOfTaxResidence,
     jurisdictionFiledIncomeTaxReturnsPreviousYear,
     addPreviousPersonalIncomeTaxJurisdictionCountryAsCountryOfTaxResidence:
@@ -92,12 +150,25 @@ const mapCrsDetailsToFormValues = (crsDetails, defaultValues) => {
         storedTaxResidencies,
       ),
     reasonForNotAddingPreviousPersonalIncomeTaxJurisdictionCountryAsCountryOfTaxResidence:
-      crsDetails?.reasonForNotAddingPreviousPersonalIncomeTaxJurisdictionCountryAsCountryOfTaxResidence
+      details?.reasonForNotAddingPreviousPersonalIncomeTaxJurisdictionCountryAsCountryOfTaxResidence
       ?? defaultValues.reasonForNotAddingPreviousPersonalIncomeTaxJurisdictionCountryAsCountryOfTaxResidence,
     indiciaCountriesDetails: {
       ...defaultValues.indiciaCountriesDetails,
-      ...crsDetails?.indiciaCountriesDetails,
+      ...details?.indiciaCountriesDetails,
     },
+  }
+}
+
+const mapCrsDetailsToPostPayload = (crsDetails) => {
+  const details = unwrapCrsDetails(crsDetails)
+  const { taxResidencies, ...postPayload } = details
+
+  return {
+    ...postPayload,
+    countryOfTaxResidence:
+      details.countryOfTaxResidence
+      ?? taxResidencies
+      ?? [],
   }
 }
 
@@ -128,6 +199,7 @@ const CRS = () => {
   const [validateIndicia, setValidateIndicia] = useState(false)
   const [showIndiciaQuestions, setShowIndiciaQuestions] = useState(false)
   const [investmentSchemeAnswers, setInvestmentSchemeAnswers] = useState({})
+  const [initialCrsDetails, setInitialCrsDetails] = useState(sampleInitialCrsDetails)
   const indiciaSectionRef = useRef(null)
 
   const indiciaCountries = useMemo(
@@ -321,8 +393,12 @@ const CRS = () => {
     }
 
     try {
+      const crsUpdatePayload = createCrsUpdatePayload(values)
+      const changedFields = getChangedFields(initialCrsDetails, crsUpdatePayload)
+
+
       await trackPromise((async () => {
-        await updateCrs(createCrsUpdatePayload(values))
+        await updateCrs({ ...crsUpdatePayload, changedFields })
         await verifyCrs()
         const crsFormBlob = await getCrsForm()
         downloadCrsForm(crsFormBlob)
@@ -359,6 +435,7 @@ const CRS = () => {
         // Support both a direct payload and the common { data: payload } API shape.
         const crsDetails = response?.data ?? response
         reset(mapCrsDetailsToFormValues(crsDetails, defaultValues))
+        setInitialCrsDetails(mapCrsDetailsToPostPayload(crsDetails))
       } catch (error) {
         console.log(error)
       }
