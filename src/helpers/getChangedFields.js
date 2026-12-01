@@ -26,20 +26,27 @@ export const getChangedFields = (initialData, updateDetails, isUIChangedFields) 
 
         if (n1 === null && n2 === null) return;
 
-        if (Array.isArray(n1) && Array.isArray(n2)) {
-            const length = Math.max(n1.length, n2.length)
+        if (Array.isArray(n1) || Array.isArray(n2)) {
+            const array1 = Array.isArray(n1) ? n1 : []
+            const array2 = Array.isArray(n2) ? n2 : []
+            const length = Math.max(array1.length, array2.length)
 
             for (let index = 0; index < length; index += 1) {
                 compare(
-                    n1[index],
-                    n2[index],
+                    array1[index],
+                    array2[index],
                     `${path}${path ? "-" : ""}${index}`,
                 )
             }
-        } else if (typeof n1 === "object" && n1 !== null && typeof n2 === "object" && n2 !== null) {
-            const keys = new Set([...Object.keys(n1), ...Object.keys(n2)]);
+        } else if (
+            (typeof n1 === "object" && n1 !== null)
+            || (typeof n2 === "object" && n2 !== null)
+        ) {
+            const object1 = typeof n1 === "object" && n1 !== null ? n1 : {}
+            const object2 = typeof n2 === "object" && n2 !== null ? n2 : {}
+            const keys = new Set([...Object.keys(object1), ...Object.keys(object2)])
             keys.forEach(key => {
-                compare(n1[key], n2[key], `${path}${path ? "-" : ""}${key}`)
+                compare(object1[key], object2[key], `${path}${path ? "-" : ""}${key}`)
             })
         } else if (n1 !== n2) {
             differences[path] = n1;
