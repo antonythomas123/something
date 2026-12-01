@@ -50,6 +50,21 @@ const getTaxResidencies = (crsDetails) => {
       : []
 }
 
+const shouldAddFallbackCountry = (taxResidencies, fallbackCountryCode) => {
+  if (!fallbackCountryCode) {
+    return false
+  }
+
+  const hasFallbackCountry = taxResidencies.some(
+    (residency) => residency?.countryOfTaxResidence === fallbackCountryCode,
+  )
+  const savedCountryCount = taxResidencies.filter(
+    (residency) => Boolean(residency?.countryOfTaxResidence),
+  ).length
+
+  return !hasFallbackCountry && savedCountryCount < MAX_COUNTRIES
+}
+
 const deriveCountryResidenceAnswer = (countryCode, countryOfTaxResidence) => {
   if (!countryCode) {
     return null
@@ -78,26 +93,29 @@ const mapCrsDetailsToFormValues = (crsDetails, defaultValues, fallbackCountryCod
   const hasRetrievedTaxResidencyCountry = taxResidencies.some(
     (residency) => Boolean(residency?.countryOfTaxResidence),
   )
-  const storedTaxResidencies = hasRetrievedTaxResidencyCountry
-    ? taxResidencies.map((residency) => ({
-      ...createCountryResidence(),
-      ...residency,
-      investmentSchemeQuestions: {
-        ...initialCountryResidence.investmentSchemeQuestions,
-        ...residency?.investmentSchemeQuestions,
-      },
-    }))
-    : [
-      {
-        ...createCountryResidence(fallbackCountryCode),
-        ...(taxResidencies[0] || {}),
-        countryOfTaxResidence: fallbackCountryCode,
-        investmentSchemeQuestions: {
-          ...initialCountryResidence.investmentSchemeQuestions,
-          ...taxResidencies[0]?.investmentSchemeQuestions,
-        },
-      },
-    ]
+  const mappedTaxResidencies = taxResidencies.map((residency) => ({
+    ...createCountryResidence(),
+    ...residency,
+    investmentSchemeQuestions: {
+      ...initialCountryResidence.investmentSchemeQuestions,
+      ...residency?.investmentSchemeQuestions,
+    },
+  }))
+  const addFallbackCountry = shouldAddFallbackCountry(taxResidencies, fallbackCountryCode)
+  const fallbackResidency = {
+    ...createCountryResidence(fallbackCountryCode),
+    ...(taxResidencies[0] || {}),
+    countryOfTaxResidence: fallbackCountryCode,
+    investmentSchemeQuestions: {
+      ...initialCountryResidence.investmentSchemeQuestions,
+      ...taxResidencies[0]?.investmentSchemeQuestions,
+    },
+  }
+  const storedTaxResidencies = !hasRetrievedTaxResidencyCountry
+    ? [fallbackResidency]
+    : addFallbackCountry
+      ? [createCountryResidence(fallbackCountryCode), ...mappedTaxResidencies]
+      : mappedTaxResidencies
 
   const spentMoreThan90DaysCountry = details?.spentMoreThan90DaysCountry ?? ''
   const jurisdictionFiledIncomeTaxReturnsPreviousYear =
@@ -417,8 +435,10 @@ const CRS = () => {
 
         // Support both a direct payload and the common { data: payload } API shape.
         const crsDetails = response?.data ?? response
-        const hasRetrievedTaxResidencyCountry = getTaxResidencies(crsDetails).some(
-          (residency) => Boolean(residency?.countryOfTaxResidence),
+        const taxResidencies = getTaxResidencies(crsDetails)
+        const addFallbackCountry = shouldAddFallbackCountry(
+          taxResidencies,
+          indiciaCountries.personal,
         )
 
         reset(mapCrsDetailsToFormValues(
@@ -427,7 +447,7 @@ const CRS = () => {
           indiciaCountries.personal,
         ))
         setFallbackCountryCode(
-          hasRetrievedTaxResidencyCountry ? '' : indiciaCountries.personal,
+          addFallbackCountry ? indiciaCountries.personal : '',
         )
         setInitialCrsDetails(mapCrsDetailsToPostPayload(crsDetails))
       } catch (error) {
