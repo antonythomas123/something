@@ -31,15 +31,27 @@ export const createCrsSchema = ({ indiciaCountries = {}, validateIndicia = false
                 })
                 .test('tin-characters', function validateTinCharacters(value) {
                     const rule = AUTO_TIN_VALIDATIONS[this.parent?.countryOfTaxResidence]
-                    if (!rule || !value) return true
+                    if (!value) return true
 
-                    if (rule.acceptSpecialChar) {
-                        // English letters, numbers and special characters (printable ASCII)
-                        return /^[\x20-\x7E]+$/.test(value) || this.createError({ message: "Invalid TIN" })
+                    if (!rule) {
+                        return /^[0-9]+$/.test(value) || this.createError({ message: "It must contain only numbers" })
                     }
+
                     if (rule.isAlphaNumeric) {
+                        if (rule.acceptSpecialChar) {
+                            // English letters, numbers and special characters (printable ASCII)
+                            return /^[\x20-\x7E]+$/.test(value) || this.createError({ message: "Invalid TIN" })
+                        }
+
                         return /^[A-Za-z0-9]+$/.test(value) || this.createError({ message: "Only english letters and numbers are allowed" })
                     }
+
+                    if (rule.acceptSpecialChar) {
+                        // Numbers and special characters (printable ASCII), excluding English letters
+                        return /^[0-9\x20-\x2F\x3A-\x40\x5B-\x60\x7B-\x7E]+$/.test(value)
+                            || this.createError({ message: "Invalid TIN" })
+                    }
+
                     return /^[0-9]+$/.test(value) || this.createError({ message: "It must contain only numbers" })
                 })
                 .test('tin-length', function validateTinLength(value) {
