@@ -195,6 +195,7 @@ const CRS = () => {
   const { kycDetails } = useStore()
   const [validateIndicia, setValidateIndicia] = useState(false)
   const [showIndiciaQuestions, setShowIndiciaQuestions] = useState(false)
+  const [activeIndiciaAnswerKey, setActiveIndiciaAnswerKey] = useState(null)
   const [investmentSchemeAnswers, setInvestmentSchemeAnswers] = useState({})
   const [initialCrsDetails, setInitialCrsDetails] = useState({})
   const indiciaSectionRef = useRef(null)
@@ -386,6 +387,7 @@ const CRS = () => {
 
     if (missingIndiciaFields.length > 0) {
       setShowIndiciaQuestions(true)
+      setActiveIndiciaAnswerKey(missingIndiciaFields[0].answerKey)
       // wait for the Collapse to mount, then bring the questions into view
       setTimeout(() => {
         indiciaSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
@@ -422,6 +424,7 @@ const CRS = () => {
     if (missingIndiciaFields.length > 0) {
       setValidateIndicia(true)
       setShowIndiciaQuestions(true)
+      setActiveIndiciaAnswerKey(missingIndiciaFields[0].answerKey)
     }
   }
 
@@ -534,6 +537,8 @@ const CRS = () => {
               selectedCountryCodes={taxResidenceCodes}
               showQuestions={showIndiciaQuestions}
               onAddCountry={appendCountryIfMissing}
+              activeAnswerKey={activeIndiciaAnswerKey}
+              onModalClose={() => setActiveIndiciaAnswerKey(null)}
             />
           </div>
         </div>

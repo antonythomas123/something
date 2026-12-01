@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo } from 'react'
 import { Collapse } from '@mui/material'
 import { useFormState, useWatch } from 'react-hook-form'
 import { ControlledSelect } from '../../components/CustomSelect'
@@ -19,11 +19,10 @@ const IndiciaQuestions = ({
     selectedCountryCodes,
     showQuestions,
     onAddCountry,
+    activeAnswerKey,
+    onModalClose,
 }) => {
     const { errors } = useFormState({ control })
-    // undefined means the first pending popup should be opened; null means the
-    // current popup was explicitly closed and there is no next popup.
-    const [selectedAnswerKey, setSelectedAnswerKey] = useState(undefined)
     const watchedIndiciaCountryDetails = useWatch({
         control,
         name: 'indiciaCountriesDetails',
@@ -45,32 +44,6 @@ const IndiciaQuestions = ({
         [indiciaCountries],
     )
 
-    const pendingIndiciaFields = useMemo(
-        () => indiciaFields.filter(({ answerKey, countryKey }) => {
-            const countryCode = indiciaCountries?.[countryKey]
-            const answer = indiciaCountriesDetails?.[answerKey]
-
-            return Boolean(countryCode)
-                && !selectedCountryCodes?.includes(countryCode)
-                && answer !== false
-        }),
-        [indiciaCountries, indiciaCountriesDetails, indiciaFields, selectedCountryCodes],
-    )
-
-    // Show one mandatory indicia question at a time. Once it is answered, the
-    // next missing indicia country becomes the active popup automatically.
-    const activeAnswerKey = useMemo(() => {
-        if (!showQuestions || selectedAnswerKey === null) return null
-
-        const selectedQuestionIsPending = pendingIndiciaFields.some(
-            ({ answerKey }) => answerKey === selectedAnswerKey,
-        )
-
-        return selectedQuestionIsPending
-            ? selectedAnswerKey
-            : pendingIndiciaFields[0]?.answerKey
-    }, [pendingIndiciaFields, selectedAnswerKey, showQuestions])
-
     const handleIndiciaAnswer = ({ answerKey, countryKey, reasonKey }, answer) => {
         const answerName = `indiciaCountriesDetails.${answerKey}`
         const reasonName = `indiciaCountriesDetails.${reasonKey}`
@@ -79,22 +52,17 @@ const IndiciaQuestions = ({
             const wasAdded = onAddCountry(indiciaCountries[countryKey])
 
             if (wasAdded === false) {
-                setSelectedAnswerKey(answerKey)
                 setValue(answerName, null, { shouldDirty: true })
                 return
             }
         }
-
-        const nextPendingField = pendingIndiciaFields.find(
-            ({ answerKey: pendingAnswerKey }) => pendingAnswerKey !== answerKey,
-        )
-        setSelectedAnswerKey(nextPendingField?.answerKey || null)
 
         // Re-apply the answer after adding the country. The country update can
         // cause the field-array/indicia section to render again in the same
         // interaction, so the answer must be written explicitly afterwards.
         setValue(answerName, answer, { shouldDirty: true, shouldValidate: true })
         setValue(reasonName, '', { shouldDirty: true })
+        onModalClose?.()
     }
 
     return (
