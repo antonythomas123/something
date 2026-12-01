@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import { Collapse } from '@mui/material'
 import { useFormState, useWatch } from 'react-hook-form'
 import { ControlledSelect } from '../../components/CustomSelect'
@@ -21,7 +21,14 @@ const IndiciaQuestions = ({
     onAddCountry,
 }) => {
     const { errors } = useFormState({ control })
-    const watchedIndiciaCountryDetails = useWatch({ control, name: 'indiciaCountriesDetails' })
+    // undefined means the first pending popup should be opened; null means the
+    // current popup was explicitly closed and there is no next popup.
+    const [selectedAnswerKey, setSelectedAnswerKey] = useState(undefined)
+    const watchedIndiciaCountryDetails = useWatch({
+        control,
+        name: 'indiciaCountriesDetails',
+        defaultValue: {},
+    })
     const indiciaCountriesDetails = useMemo(
         () => watchedIndiciaCountryDetails || {},
         [watchedIndiciaCountryDetails],
@@ -41,7 +48,7 @@ const IndiciaQuestions = ({
     const pendingIndiciaFields = useMemo(
         () => indiciaFields.filter(({ answerKey, countryKey }) => {
             const countryCode = indiciaCountries?.[countryKey]
-            const answer = indiciaCountriesDetails[answerKey]
+            const answer = indiciaCountriesDetails?.[answerKey]
 
             return Boolean(countryCode)
                 && !selectedCountryCodes?.includes(countryCode)
@@ -52,9 +59,17 @@ const IndiciaQuestions = ({
 
     // Show one mandatory indicia question at a time. Once it is answered, the
     // next missing indicia country becomes the active popup automatically.
-    const activeAnswerKey = showQuestions
-        ? pendingIndiciaFields[0]?.answerKey
-        : null
+    const activeAnswerKey = useMemo(() => {
+        if (!showQuestions || selectedAnswerKey === null) return null
+
+        const selectedQuestionIsPending = pendingIndiciaFields.some(
+            ({ answerKey }) => answerKey === selectedAnswerKey,
+        )
+
+        return selectedQuestionIsPending
+            ? selectedAnswerKey
+            : pendingIndiciaFields[0]?.answerKey
+    }, [pendingIndiciaFields, selectedAnswerKey, showQuestions])
 
     const handleIndiciaAnswer = ({ answerKey, countryKey, reasonKey }, answer) => {
         const answerName = `indiciaCountriesDetails.${answerKey}`
@@ -64,10 +79,16 @@ const IndiciaQuestions = ({
             const wasAdded = onAddCountry(indiciaCountries[countryKey])
 
             if (wasAdded === false) {
+                setSelectedAnswerKey(answerKey)
                 setValue(answerName, null, { shouldDirty: true })
                 return
             }
         }
+
+        const nextPendingField = pendingIndiciaFields.find(
+            ({ answerKey: pendingAnswerKey }) => pendingAnswerKey !== answerKey,
+        )
+        setSelectedAnswerKey(nextPendingField?.answerKey || null)
 
         // Re-apply the answer after adding the country. The country update can
         // cause the field-array/indicia section to render again in the same
@@ -79,9 +100,9 @@ const IndiciaQuestions = ({
     return (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
             {indiciaFields.map(({ answerKey, countryKey, reasonKey }) => {
-                const countryCode = indiciaCountries[countryKey]
+                const countryCode = indiciaCountries?.[countryKey]
                 const countryName = countries?.find((country) => country?.value === countryCode)?.name
-                const answer = indiciaCountriesDetails[answerKey]
+                const answer = indiciaCountriesDetails?.[answerKey]
                 const field = CRS_INDICIA_FIELDS.find((item) => item.answerKey === answerKey)
                 const isVisible = !selectedCountryCodes?.includes(countryCode)
                     || answer === true
@@ -95,7 +116,7 @@ const IndiciaQuestions = ({
                     >
                         <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
                             <CustomModal
-                                open={activeAnswerKey === answerKey}
+                                open={showQuestions && activeAnswerKey === answerKey}
                                 onClose={() => {}}
                                 content={`Do you want to add ${countryName || 'this country'} completed in the ${field?.fieldLabel} field as country of tax residence?`}
                                 cancelButtonText="No"
