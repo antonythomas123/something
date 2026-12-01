@@ -1,8 +1,8 @@
 import { useMemo } from 'react'
 import { Collapse } from '@mui/material'
 import { useFormState, useWatch } from 'react-hook-form'
-import { ControlledRadioGroup } from '../../components/CustomRadioGroup'
 import { ControlledSelect } from '../../components/CustomSelect'
+import CustomModal from '../../components/CustomModal'
 import reasonableExplanationsData from '../../data/reasonableExplanations.json'
 import { CRS_INDICIA_FIELDS } from '../indicia'
 
@@ -30,10 +30,31 @@ const IndiciaQuestions = ({
     // Keep every configured question mounted after the section has been shown.
     // The country may become selected when another question is answered, but
     // unmounting this field would unregister its previous answer.
-    const indiciaFields = CRS_INDICIA_FIELDS.filter(({ countryKey }) => {
-        const countryCode = indiciaCountries?.[countryKey]
-        return Boolean(countryCode)
-    })
+    const indiciaFields = useMemo(
+        () => CRS_INDICIA_FIELDS.filter(({ countryKey }) => {
+            const countryCode = indiciaCountries?.[countryKey]
+            return Boolean(countryCode)
+        }),
+        [indiciaCountries],
+    )
+
+    const pendingIndiciaFields = useMemo(
+        () => indiciaFields.filter(({ answerKey, countryKey }) => {
+            const countryCode = indiciaCountries?.[countryKey]
+            const answer = indiciaCountriesDetails[answerKey]
+
+            return Boolean(countryCode)
+                && !selectedCountryCodes?.includes(countryCode)
+                && answer !== false
+        }),
+        [indiciaCountries, indiciaCountriesDetails, indiciaFields, selectedCountryCodes],
+    )
+
+    // Show one mandatory indicia question at a time. Once it is answered, the
+    // next missing indicia country becomes the active popup automatically.
+    const activeAnswerKey = showQuestions
+        ? pendingIndiciaFields[0]?.answerKey
+        : null
 
     const handleIndiciaAnswer = ({ answerKey, countryKey, reasonKey }, answer) => {
         const answerName = `indiciaCountriesDetails.${answerKey}`
@@ -73,16 +94,19 @@ const IndiciaQuestions = ({
                         mountOnEnter
                     >
                         <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-                            <ControlledRadioGroup
-                                name={`indiciaCountriesDetails.${answerKey}`}
-                                control={control}
-                                option1="Yes"
-                                option2="No"
-                                label={`Do you want to add ${countryName || 'this country'} completed in the ${field?.fieldLabel} field as country of tax residence?`}
-                                error={errors?.indiciaCountriesDetails?.[answerKey]?.message}
-                                onChange={(nextAnswer) => handleIndiciaAnswer(
+                            <CustomModal
+                                open={activeAnswerKey === answerKey}
+                                onClose={() => {}}
+                                content={`Do you want to add ${countryName || 'this country'} completed in the ${field?.fieldLabel} field as country of tax residence?`}
+                                cancelButtonText="No"
+                                actionButtonText="Yes"
+                                onCancelClick={() => handleIndiciaAnswer(
                                     { answerKey, countryKey, reasonKey },
-                                    nextAnswer,
+                                    false,
+                                )}
+                                onActionClick={() => handleIndiciaAnswer(
+                                    { answerKey, countryKey, reasonKey },
+                                    true,
                                 )}
                             />
 
