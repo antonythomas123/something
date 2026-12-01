@@ -52,6 +52,7 @@ const HighRiskQuestions = ({
         name: 'reasonForNotAddingPreviousPersonalIncomeTaxJurisdictionCountryAsCountryOfTaxResidence',
     })
     const previousSelectedCountryCodes = useRef(selectedCountryCodes)
+    const previousHasInvestmentSchemeResidence = useRef(hasInvestmentSchemeResidence)
 
     const highRiskResidencies = (countryOfTaxResidence || []).filter((residency) => (
         HIGH_RISK_COUNTRIES.includes(residency?.countryOfTaxResidence)
@@ -126,6 +127,25 @@ const HighRiskQuestions = ({
             setValue('reasonForNotAddingPreviousPersonalIncomeTaxJurisdictionCountryAsCountryOfTaxResidence', { ...EMPTY_REASON })
         }
     }
+
+    useEffect(() => {
+        const wasInvestmentSchemeResidence = previousHasInvestmentSchemeResidence.current
+        previousHasInvestmentSchemeResidence.current = hasInvestmentSchemeResidence
+
+        if (!wasInvestmentSchemeResidence || hasInvestmentSchemeResidence) {
+            return
+        }
+
+        setValue('holdsResidenceRightsInOtherJurisdiction', null)
+        setValue('otherResidenceRightsCountry', '')
+        setValue('spentMoreThan90DaysInOtherJurisdictionLastYear', null)
+        setValue('spentMoreThan90DaysCountry', '')
+        setValue('add90DaysJurisidictionCountryAsCountryOfTaxResidence', null)
+        setValue('reasonForNotAdding90DaysJurisdictionCountryAsCountryOfTaxResidence', { ...EMPTY_REASON })
+        setValue('jurisdictionFiledIncomeTaxReturnsPreviousYear', '')
+        setValue('addPreviousPersonalIncomeTaxJurisdictionCountryAsCountryOfTaxResidence', null)
+        setValue('reasonForNotAddingPreviousPersonalIncomeTaxJurisdictionCountryAsCountryOfTaxResidence', { ...EMPTY_REASON })
+    }, [hasInvestmentSchemeResidence, setValue])
 
     useEffect(() => {
         const removedCountryCodes = (previousSelectedCountryCodes.current || []).filter(

@@ -56,6 +56,19 @@ const ResidencyRow = ({
         trigger(`${base}.tin`)
     }
 
+    const handleCountryChange = (nextCountryCode) => {
+        if (nextCountryCode === countryOfTaxResidenceCode) {
+            return
+        }
+
+        setValue(`${base}.tin`, '')
+        setValue(`${base}.tinNotAvailable`, false)
+        setValue(`${base}.tinReason`, '')
+        setValue(`${base}.reasonBExplanation`, '')
+        setValue(`${base}.investmentSchemeQuestions.obtainedResidenceRightsByInvestmentScheme`, null)
+        onInvestmentSchemeChange?.(null)
+    }
+
     return (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: "center" }}>
@@ -76,6 +89,7 @@ const ResidencyRow = ({
                 error={rowErrors?.countryOfTaxResidence?.message}
                 isCountry={true}
                 isEditMode={true}
+                onChange={handleCountryChange}
             />
 
             <ControlledTextField

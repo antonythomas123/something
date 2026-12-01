@@ -21,46 +21,6 @@ import { getChangedFields } from '../helpers/getChangedFields'
 
 const MAX_COUNTRIES = 5
 
-const sampleInitialCrsDetails = {
-  countryOfTaxResidence: [{
-    countryOfTaxResidence: 'AE',
-    tin: '123456789',
-    tinNotAvailable: false,
-    tinReason: '',
-    reasonBExplanation: '',
-    investmentSchemeQuestions: {
-      obtainedResidenceRightsByInvestmentScheme: null,
-    },
-  }],
-  holdsResidenceRightsInOtherJurisdiction: false,
-  otherResidenceRightsCountry: '',
-  spentMoreThan90DaysInOtherJurisdictionLastYear: false,
-  spentMoreThan90DaysCountry: '',
-  add90DaysJurisidictionCountryAsCountryOfTaxResidence: null,
-  reasonForNotAdding90DaysJurisdictionCountryAsCountryOfTaxResidence: {
-    explanationType: '',
-    otherExplanation: '',
-  },
-  jurisdictionFiledIncomeTaxReturnsPreviousYear: '',
-  addPreviousPersonalIncomeTaxJurisdictionCountryAsCountryOfTaxResidence: null,
-  reasonForNotAddingPreviousPersonalIncomeTaxJurisdictionCountryAsCountryOfTaxResidence: {
-    explanationType: '',
-    otherExplanation: '',
-  },
-  indiciaCountriesDetails: {
-    personalIndicia: null,
-    personalIndiciaReasonForNotAdding: '',
-    employmentIndicia: null,
-    employmentIndiciaReasonForNotAdding: '',
-    residentialIndicia: null,
-    residentialIndiciaReasonForNotAdding: '',
-    telephone1Indicia: null,
-    telephone1IndiciaReasonForNotAdding: '',
-    telephone2Indicia: null,
-    telephone2IndiciaReasonForNotAdding: '',
-  },
-}
-
 const initialCountryResidence = {
   countryOfTaxResidence: "",
   tin: "",
