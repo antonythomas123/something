@@ -374,6 +374,27 @@ const CRS = () => {
     return true
   }, [append, countryOfTaxResidence, fields.length, setValue])
 
+  const openMissingIndiciaQuestion = useCallback((formValues = getValues()) => {
+    const missingIndiciaFields = getMissingIndiciaFields({
+      countryOfTaxResidence: formValues.countryOfTaxResidence,
+      indiciaCountries,
+      indiciaCountriesDetails: formValues.indiciaCountriesDetails,
+    })
+
+    if (missingIndiciaFields.length === 0) {
+      return false
+    }
+
+    setValidateIndicia(true)
+    setShowIndiciaQuestions(true)
+    setActiveIndiciaAnswerKey(missingIndiciaFields[0].answerKey)
+    // wait for the Collapse to mount, then bring the questions into view
+    setTimeout(() => {
+      indiciaSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    }, 300)
+    return true
+  }, [getValues, indiciaCountries])
+
   const onSubmit = async (values) => {
     setShowMaxCountriesMessage(false)
 
@@ -386,12 +407,7 @@ const CRS = () => {
     })
 
     if (missingIndiciaFields.length > 0) {
-      setShowIndiciaQuestions(true)
-      setActiveIndiciaAnswerKey(missingIndiciaFields[0].answerKey)
-      // wait for the Collapse to mount, then bring the questions into view
-      setTimeout(() => {
-        indiciaSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-      }, 300)
+      openMissingIndiciaQuestion(values)
       return
     }
 
@@ -414,18 +430,7 @@ const CRS = () => {
   // Form is invalid (e.g. a TIN is missing): still reveal the indicia questions
   // so the user sees every pending question, and start validating them
   const onInvalid = () => {
-    const values = getValues()
-    const missingIndiciaFields = getMissingIndiciaFields({
-      countryOfTaxResidence: values.countryOfTaxResidence,
-      indiciaCountries,
-      indiciaCountriesDetails: values.indiciaCountriesDetails,
-    })
-
-    if (missingIndiciaFields.length > 0) {
-      setValidateIndicia(true)
-      setShowIndiciaQuestions(true)
-      setActiveIndiciaAnswerKey(missingIndiciaFields[0].answerKey)
-    }
+    openMissingIndiciaQuestion()
   }
 
   useEffect(() => {
@@ -571,6 +576,11 @@ const CRS = () => {
           form="crs-self-certification-form"
           fullWidth
           disabled={isSubmitting}
+          onClick={(event) => {
+            if (openMissingIndiciaQuestion()) {
+              event.preventDefault()
+            }
+          }}
         >
           {isSubmitting ? 'Generating CRS form...' : 'Review CRS Self certification form'}
         </Button>
