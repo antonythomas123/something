@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import { Collapse } from '@mui/material'
-import { useFormState, useWatch } from 'react-hook-form'
+import { Controller, useFormState, useWatch } from 'react-hook-form'
 import { ControlledSelect } from '../../components/CustomSelect'
 import CustomModal from '../../components/CustomModal'
 import reasonableExplanationsData from '../../data/reasonableExplanations.json'
@@ -44,7 +44,11 @@ const IndiciaQuestions = ({
         [indiciaCountries],
     )
 
-    const handleIndiciaAnswer = ({ answerKey, countryKey, reasonKey }, answer) => {
+    const handleIndiciaAnswer = (
+        { answerKey, countryKey, reasonKey },
+        answer,
+        onAnswerChange,
+    ) => {
         const answerName = `indiciaCountriesDetails.${answerKey}`
         const reasonName = `indiciaCountriesDetails.${reasonKey}`
 
@@ -60,7 +64,7 @@ const IndiciaQuestions = ({
         // Re-apply the answer after adding the country. The country update can
         // cause the field-array/indicia section to render again in the same
         // interaction, so the answer must be written explicitly afterwards.
-        setValue(answerName, answer, { shouldDirty: true, shouldValidate: true })
+        onAnswerChange(answer)
         setValue(reasonName, '', { shouldDirty: true })
         onModalClose?.()
     }
@@ -83,19 +87,27 @@ const IndiciaQuestions = ({
                         mountOnEnter
                     >
                         <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-                            <CustomModal
-                                open={showQuestions && activeAnswerKey === answerKey}
-                                onClose={() => {}}
-                                content={`Do you want to add ${countryName || 'this country'} completed in the ${field?.fieldLabel} field as country of tax residence?`}
-                                cancelButtonText="No"
-                                actionButtonText="Yes"
-                                onCancelClick={() => handleIndiciaAnswer(
-                                    { answerKey, countryKey, reasonKey },
-                                    false,
-                                )}
-                                onActionClick={() => handleIndiciaAnswer(
-                                    { answerKey, countryKey, reasonKey },
-                                    true,
+                            <Controller
+                                name={`indiciaCountriesDetails.${answerKey}`}
+                                control={control}
+                                render={({ field: answerField }) => (
+                                    <CustomModal
+                                        open={showQuestions && activeAnswerKey === answerKey}
+                                        onClose={() => {}}
+                                        content={`Do you want to add ${countryName || 'this country'} completed in the ${field?.fieldLabel} field as country of tax residence?`}
+                                        cancelButtonText="No"
+                                        actionButtonText="Yes"
+                                        onCancelClick={() => handleIndiciaAnswer(
+                                            { answerKey, countryKey, reasonKey },
+                                            false,
+                                            answerField.onChange,
+                                        )}
+                                        onActionClick={() => handleIndiciaAnswer(
+                                            { answerKey, countryKey, reasonKey },
+                                            true,
+                                            answerField.onChange,
+                                        )}
+                                    />
                                 )}
                             />
 
