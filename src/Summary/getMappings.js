@@ -60,40 +60,46 @@ export const getMappings = (details, state) => {
 
     const countryDetails = (Array.isArray(taxResidencies) ? taxResidencies : [])
         .filter(Boolean)
-        .map((residency) => {
+        .flatMap((residency, index) => {
             const countryCode = residency.countryOfTaxResidence
             const tinNotAvailable = residency.tinNotAvailable
             const investmentSchemeAnswer =
                 residency.investmentSchemeQuestions?.obtainedResidenceRightsByInvestmentScheme
+            const hasCountry = Boolean(countryCode)
+            const createCountryLeaf = (title, value, isVisible = Boolean(value)) => createLeaf(
+                title,
+                value,
+                hasCountry && isVisible,
+            )
 
-            return {
-                title: "Country of Tax Residence",
-                subtitle: getLookupLabel("countriesLookup", countryCode),
-                details: [
-                    createLeaf("Tax Identification Number", residency.tin, !tinNotAvailable),
-                    createLeaf(
-                        "Tax Identification Number not available",
-                        getBooleanAnswer(tinNotAvailable),
-                        tinNotAvailable !== null && tinNotAvailable !== undefined,
-                    ),
-                    createLeaf(
-                        "Reason for Tax Identification Number not available",
-                        getLookupLabel("reasonsForNotFilling", residency.tinReason),
-                        Boolean(tinNotAvailable && residency.tinReason),
-                    ),
-                    createLeaf(
-                        "Explanation",
-                        residency.reasonBExplanation,
-                        Boolean(residency.reasonBExplanation),
-                    ),
-                    createLeaf(
-                        "Obtained residence rights by investment scheme",
-                        getBooleanAnswer(investmentSchemeAnswer),
-                        investmentSchemeAnswer !== null && investmentSchemeAnswer !== undefined,
-                    ),
-                ],
-                isVisible: Boolean(countryCode),
-            }
+            return [
+                createCountryLeaf(
+                    `Country of Tax Residence ${index + 1}`,
+                    getLookupLabel("countriesLookup", countryCode),
+                    hasCountry,
+                ),
+                createCountryLeaf("TIN", residency.tin, !tinNotAvailable),
+                createCountryLeaf(
+                    "Tax Identification Number not available",
+                    getBooleanAnswer(tinNotAvailable),
+                    tinNotAvailable !== null && tinNotAvailable !== undefined,
+                ),
+                createCountryLeaf(
+                    "Reason for Tax Identification Number not available",
+                    getLookupLabel("reasonsForNotFilling", residency.tinReason),
+                    Boolean(tinNotAvailable && residency.tinReason),
+                ),
+                createCountryLeaf(
+                    "Explanation",
+                    residency.reasonBExplanation,
+                    Boolean(residency.reasonBExplanation),
+                ),
+                createCountryLeaf(
+                    "Obtained residence rights by investment scheme",
+                    getBooleanAnswer(investmentSchemeAnswer),
+                    investmentSchemeAnswer !== null && investmentSchemeAnswer !== undefined,
+                ),
+            ]
         })
 
     const holdsResidenceRights = crsSource.holdsResidenceRightsInOtherJurisdiction
@@ -195,16 +201,8 @@ export const getMappings = (details, state) => {
         personalInformation,
         crsDetails: [
             ...countryDetails,
-            {
-                title: "High Risk Questions",
-                details: highRiskQuestions,
-                isVisible: highRiskQuestions.some((question) => question.isVisible),
-            },
-            {
-                title: "Indicia Questions",
-                details: indiciaQuestions,
-                isVisible: indiciaQuestions.some((question) => question.isVisible),
-            },
+            ...highRiskQuestions,
+            ...indiciaQuestions,
         ],
     }
 }
