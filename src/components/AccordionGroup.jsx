@@ -7,7 +7,7 @@ function useAccordionExpansion() {
     const handleChange = useCallback((panel) => (event, isExpanded) => {
         setExpandedPanels((prev) => ({ ...prev, [panel]: isExpanded }))
 
-    })
+    }, [])
 
     return { expandedPanels, handleChange }
 }
