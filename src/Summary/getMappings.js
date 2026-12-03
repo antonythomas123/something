@@ -1,3 +1,5 @@
+import { getCrsIndiciaCountries } from "../CRS/indicia.js"
+
 export const getMappings = (details, state) => {
     const getLookupLabel = (lookupKey, value) => {
         if (value === null || value === undefined || value === "") {
@@ -164,25 +166,32 @@ export const getMappings = (details, state) => {
     ]
 
     const indiciaFields = [
-        ["Personal indicia", "personalIndicia", "personalIndiciaReasonForNotAdding"],
-        ["Employment indicia", "employmentIndicia", "employmentIndiciaReasonForNotAdding"],
-        ["Residential indicia", "residentialIndicia", "residentialIndiciaReasonForNotAdding"],
-        ["Telephone 1 indicia", "telephone1Indicia", "telephone1IndiciaReasonForNotAdding"],
-        ["Telephone 2 indicia", "telephone2Indicia", "telephone2IndiciaReasonForNotAdding"],
+        ["Personal indicia", "personal", "personalIndicia", "personalIndiciaReasonForNotAdding"],
+        ["Employment indicia", "employment", "employmentIndicia", "employmentIndiciaReasonForNotAdding"],
+        ["Residential indicia", "residential", "residentialIndicia", "residentialIndiciaReasonForNotAdding"],
+        ["Telephone 1 indicia", "telephone1", "telephone1Indicia", "telephone1IndiciaReasonForNotAdding"],
+        ["Telephone 2 indicia", "telephone2", "telephone2Indicia", "telephone2IndiciaReasonForNotAdding"],
     ]
 
+    const indiciaCountries = crsSource.indiciaCountries
+        ?? getCrsIndiciaCountries(state?.kycDetails ?? state)
     const indiciaCountriesDetails = crsSource.indiciaCountriesDetails ?? {}
-    const indiciaQuestions = indiciaFields.flatMap(([title, answerKey, reasonKey]) => {
+    const indiciaQuestions = indiciaFields.flatMap(([title, countryKey, answerKey, reasonKey]) => {
         const answer = indiciaCountriesDetails[answerKey]
+        const countryName = getLookupLabel(
+            "countriesLookup",
+            indiciaCountries[countryKey],
+        )
+        const indiciaLabel = countryName ? `${title} (${countryName})` : title
 
         return [
             createLeaf(
-                `Add the country from ${title.toLowerCase()} as a country of tax residence`,
+                `Add the country from ${indiciaLabel} as a country of tax residence`,
                 getBooleanAnswer(answer),
                 answer !== null && answer !== undefined,
             ),
             createLeaf(
-                `Reason for not adding the country from ${title.toLowerCase()}`,
+                `Reason for not adding the country from ${indiciaLabel}`,
                 getReasonValue(indiciaCountriesDetails[reasonKey]),
                 answer === false,
             ),
