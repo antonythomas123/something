@@ -67,6 +67,13 @@ const AccordionItem = ({
                 elevation={0}
                 expanded={!!expandedPanels[panel]}
                 onChange={onChange(panel)}
+                style={{
+                    display: 'flex',
+                    flexDirection: 'column',
+                    border: allExpanded ? "none" : "1px solid #e6e7ea",
+                    borderRadius: isFirstItem ? '8px 8px 0 0' : isLastItem ? '0 0 8px 8px' : '0',
+                    borderBottom: isLastItem ? '1px solid #E6E7EA' : '0px',
+                }}
             >
                 <AccordionSummary>
                     <div>

@@ -1,9 +1,10 @@
 import { useState } from "react";
 import { StateContext } from './StateContext'
-
+import countriesData from '../data/countries.json';
 
 const StateProvider = ({ children }) => {
     const [kycDetails, setKycDetails] = useState({
+        countriesLookup: countriesData,
         personalInformation: {
             personalDetails: {
                 countryOfResidency: "AE",
