@@ -61,3 +61,32 @@
     - Country in Residential Address
     - Country in Employment details
     - Telephone numbers (Mobile code 1) and (mobile code 2) completed other than UAE and UAE is not completed as one of the telephone numbers
+
+
+# User Story 3
+
+## As a system a logic will be implemented for the below countries that does not issue TINs
+
+### Journey:
+
+- If the user did not complete a TIN and selected the option "TIN Number not applicable", default the field "Reason for not filling TIN number" to option A.
+- The countries that do not issue TIN numbers:
+    | Country                  | ISO Code | Does the country issue TINs ? | Reason if no TIN |
+|--------------------------|----------|-------------------------------|------------------|
+| Bahamas                  | BS       | No                            | A                |
+| Bahrain                  | BH       | No                            | A                |
+| Bermuda                  | BM       | No                            | A                |
+| British Virgin Islands   | VG       | No                            | A                |
+| Cayman Islands           | KY       | No                            | A                |
+| Monaco                   | MC       | No                            | A                |
+| Montserrat               | MS       | No                            | A                |
+| Oman                     | OM       | No                            | A                |
+| Qatar                    | QA       | No                            | A                |
+| Saudi Arabia             | SA       | No                            | A                |
+| Turks And Caicos Islands | TC       | No                            | A                |
+| United Arab Emirates     | AE       | No                            | A                |
+
+- For the countries that does not issue TINs, other than the list identified above, use the following logic:
+    - For these countries he can choose from three reasons and he will see TIN number and the user himself clicks on TIN not applicable
+    - In case the user completed a TIN, ensure to validate the TIN against the field validation rules.
+    - If the user did not complete a TIN and selected the option "TIN Number not applicable", populate the "Reason for not filling TIN number" with drop down list with three options

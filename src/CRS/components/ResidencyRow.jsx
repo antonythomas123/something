@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useEffect, useMemo } from 'react'
 import { useFormState, useWatch } from 'react-hook-form'
 import { HIGH_RISK_COUNTRIES } from '../../constants/constants'
 import { ControlledSelect } from '../../components/CustomSelect'
@@ -8,6 +8,7 @@ import { ControlledRadioGroup } from '../../components/CustomRadioGroup'
 import { Collapse } from '@mui/material'
 import reasonForNotFillingData from '../../data/reasonsForNotFilling.json'
 import { AUTO_TIN_VALIDATIONS, DEFAULT_TIN_MAX_LENGTH } from '../../data/autoTinValidations'
+import { COUNTRIES_WITHOUT_TIN, DEFAULT_REASON_FOR_NO_TIN } from '../../data/countriesWithoutTin'
 
 const ResidencyRow = ({
     index,
@@ -35,6 +36,7 @@ const ResidencyRow = ({
     const isUnitedStates = countryOfTaxResidenceCode === UNITED_STATES_COUNTRY_CODE
     const isHighRiskCountry = HIGH_RISK_COUNTRIES.includes(countryOfTaxResidenceCode)
     const tinHasAutomaticValidation = Boolean(AUTO_TIN_VALIDATIONS[countryOfTaxResidenceCode])
+    const isCountryWithoutTin = COUNTRIES_WITHOUT_TIN.includes(countryOfTaxResidenceCode)
 
 
     const residenceCountry = useMemo(
@@ -49,9 +51,19 @@ const ResidencyRow = ({
         [countries, countryOfTaxResidenceCode, selectedCountryCodes],
     )
 
+    useEffect(() => {
+        if (notApplicableTIN && isCountryWithoutTin && !reason) {
+            setValue(`${base}.tinReason`, DEFAULT_REASON_FOR_NO_TIN)
+        }
+    }, [base, isCountryWithoutTin, notApplicableTIN, reason, setValue])
+
     const handleNotApplicableTINChange = (isNotApplicable) => {
         if (isNotApplicable) {
             setValue(`${base}.tin`, '')
+
+            if (isCountryWithoutTin) {
+                setValue(`${base}.tinReason`, DEFAULT_REASON_FOR_NO_TIN)
+            }
         }
         trigger(`${base}.tin`)
     }
