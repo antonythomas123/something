@@ -4,6 +4,13 @@ import countriesData from '../data/countries.json';
 
 const StateProvider = ({ children }) => {
     const [kycDetails, setKycDetails] = useState({
+        applicationDetails: {
+            appId: "",
+            minorId: ""
+        },
+        guardianResidenceCountry: "",
+        guardianEmploymentCountry: "",
+        guardianMobileCode: "",
         countriesLookup: countriesData,
         personalInformation: {
             personalDetails: {

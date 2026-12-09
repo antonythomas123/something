@@ -42,17 +42,29 @@ export const CRS_INDICIA_FIELDS = [
     },
 ]
 
-export const getCrsIndiciaCountries = (kycDetails) => ({
-    personal: kycDetails?.personalInformation?.personalDetails?.countryOfResidency || '',
-    residential: kycDetails?.residenceDetails?.residenceAddress?.country || '',
-    employment: kycDetails?.employmentDetails?.country || '',
-    telephone1: getTelephoneCountryCode(
-        kycDetails?.residenceDetails?.residenceAddress?.mobileCode1,
-    ),
-    telephone2: getTelephoneCountryCode(
-        kycDetails?.residenceDetails?.residenceAddress?.mobileCode2,
-    ),
-})
+export const getCrsIndiciaCountries = (kycDetails) => {
+    const isMinor = Boolean(kycDetails?.applicationDetails?.minorId)
+
+    return {
+        personal: kycDetails?.personalInformation?.personalDetails?.countryOfResidency || '',
+        residential: isMinor
+            ? kycDetails?.guardianResidenceCountry || ''
+            : kycDetails?.residenceDetails?.residenceAddress?.country || '',
+        employment: isMinor
+            ? kycDetails?.guardianEmploymentCountry || ''
+            : kycDetails?.employmentDetails?.country || '',
+        telephone1: getTelephoneCountryCode(
+            isMinor
+                ? kycDetails?.guardianMobileCode
+                : kycDetails?.residenceDetails?.residenceAddress?.mobileCode1,
+        ),
+        telephone2: getTelephoneCountryCode(
+            isMinor
+                ? kycDetails?.guardianMobileCode
+                : kycDetails?.residenceDetails?.residenceAddress?.mobileCode2,
+        ),
+    }
+}
 
 export const getMissingIndiciaFields = ({
     countryOfTaxResidence = [],
