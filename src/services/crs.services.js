@@ -6,16 +6,22 @@ const ensureSuccessfulResponse = (response) => {
     return response
 }
 
-export const getCrsDetails = async () => {
-    const response = await fetch(`https://demo.com/get-crs-details`, {
+const getCrsUrl = (url, applicationId) => (
+    applicationId
+        ? `${url}?applicationId=${encodeURIComponent(applicationId)}`
+        : url
+)
+
+export const getCrsDetails = async (applicationId) => {
+    const response = await fetch(getCrsUrl(`https://demo.com/get-crs-details`, applicationId), {
         method: "GET"
     })
 
     return ensureSuccessfulResponse(response).json()
 }
 
-export const updateCrs = async (payload) => {
-    const response = await fetch(`https://demo.com/update-crs`, {
+export const updateCrs = async (payload, applicationId) => {
+    const response = await fetch(getCrsUrl(`https://demo.com/update-crs`, applicationId), {
         method: "POST",
         headers: {
             "Content-Type": "application/json",
@@ -26,16 +32,55 @@ export const updateCrs = async (payload) => {
     return ensureSuccessfulResponse(response).json()
 }
 
-export const verifyCrs = async () => {
-    const response = await fetch(`https://demo.com/verify-crs`, {
+export const verifyCrs = async (applicationId) => {
+    const response = await fetch(getCrsUrl(`https://demo.com/verify-crs`, applicationId), {
         method: "POST"
     })
 
     return ensureSuccessfulResponse(response).json()
 }
 
-export const getCrsForm = async () => {
-    const response = await fetch(`https://demo.com/get-crs-form`, {
+export const getCrsForm = async (applicationId) => {
+    const response = await fetch(getCrsUrl(`https://demo.com/get-crs-form`, applicationId), {
+        method: "GET"
+    })
+
+    return ensureSuccessfulResponse(response).blob()
+}
+
+
+//Minor
+
+export const getCrsDetailsForMinor = async (applicationId) => {
+    const response = await fetch(getCrsUrl(`https://demo.com/get-crs-details-minor`, applicationId), {
+        method: "GET"
+    })
+
+    return ensureSuccessfulResponse(response).json()
+}
+
+export const updateCrsForMinor = async (payload, applicationId) => {
+    const response = await fetch(getCrsUrl(`https://demo.com/update-crs-minor`, applicationId), {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json",
+        },
+        body: JSON.stringify(payload)
+    })
+
+    return ensureSuccessfulResponse(response).json()
+}
+
+export const verifyCrsForMinor = async (applicationId) => {
+    const response = await fetch(getCrsUrl(`https://demo.com/verify-crs-minor`, applicationId), {
+        method: "POST"
+    })
+
+    return ensureSuccessfulResponse(response).json()
+}
+
+export const getCrsFormMinor = async (applicationId) => {
+    const response = await fetch(getCrsUrl(`https://demo.com/get-crs-form-minor`, applicationId), {
         method: "GET"
     })
 

@@ -13,9 +13,13 @@ import { useStore } from '../providers/StateContext'
 import { getCrsIndiciaCountries, getMissingIndiciaFields } from './indicia'
 import {
   getCrsDetails,
+  getCrsDetailsForMinor,
   getCrsForm,
+  getCrsFormMinor,
   updateCrs,
+  updateCrsForMinor,
   verifyCrs,
+  verifyCrsForMinor,
 } from '../services/crs.services'
 import { getChangedFields } from '../helpers/getChangedFields'
 
@@ -199,6 +203,13 @@ const CRS = () => {
   const [investmentSchemeAnswers, setInvestmentSchemeAnswers] = useState({})
   const [initialCrsDetails, setInitialCrsDetails] = useState({})
   const indiciaSectionRef = useRef(null)
+
+  const applicationId = kycDetails?.applicationDetails?.minorId ? kycDetails?.applicationDetails?.minorId : kycDetails?.applicationDetails?.appId
+  const isMinorApplication = Boolean(kycDetails?.applicationDetails?.minorId)
+  const getCrsDetailsForApplication = isMinorApplication ? getCrsDetailsForMinor : getCrsDetails
+  const updateCrsForApplication = isMinorApplication ? updateCrsForMinor : updateCrs
+  const verifyCrsForApplication = isMinorApplication ? verifyCrsForMinor : verifyCrs
+  const getCrsFormForApplication = isMinorApplication ? getCrsFormMinor : getCrsForm
 
   const indiciaCountries = useMemo(
     () => getCrsIndiciaCountries(kycDetails),
@@ -417,9 +428,9 @@ const CRS = () => {
 
 
       await trackPromise((async () => {
-        await updateCrs({ ...crsUpdatePayload, changedFields })
-        await verifyCrs()
-        const crsFormBlob = await getCrsForm()
+        await updateCrsForApplication({ ...crsUpdatePayload, changedFields }, applicationId)
+        await verifyCrsForApplication(applicationId)
+        const crsFormBlob = await getCrsFormForApplication(applicationId)
         downloadCrsForm(crsFormBlob)
       })())
     } catch (error) {
@@ -438,7 +449,7 @@ const CRS = () => {
 
     const loadCrsDetails = async () => {
       try {
-        const response = await trackPromise(getCrsDetails())
+        const response = await trackPromise(getCrsDetailsForApplication(applicationId))
         if (!isMounted) return
 
         // Support both a direct payload and the common { data: payload } API shape.
@@ -468,7 +479,7 @@ const CRS = () => {
     return () => {
       isMounted = false
     }
-  }, [defaultValues, indiciaCountries.personal, reset])
+  }, [applicationId, defaultValues, getCrsDetailsForApplication, indiciaCountries.personal, reset])
 
   return (
     <div
