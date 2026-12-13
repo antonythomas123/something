@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react'
-import { Button } from '@mui/material'
+import { Button, IconButton } from '@mui/material'
+import CloseIcon from '@mui/icons-material/Close'
 import W8 from './w8'
 import W9 from './w9'
 import FormSelector from './components/FormSelector'
@@ -17,23 +18,57 @@ const containerStyle = {
   gap: '16px',
 }
 
+const formHeaderStyle = {
+  display: 'flex',
+  justifyContent: 'flex-end',
+}
+
 const Fatca = ({ i8n }) => {
   const [selectedForm, setSelectedForm] = useState(null)
   const SelectedForm = selectedForm ? FORM_COMPONENTS[selectedForm] : null
   const selectedFormId = selectedForm ? FATCA_FORM_IDS[selectedForm] : undefined
+  const shouldShowSelector = !selectedForm || selectedForm === FATCA_FORM_TYPES.W8
 
   const handleFormChange = useCallback((formType) => {
     setSelectedForm(formType)
   }, [])
 
+  const navigateHome = useCallback(() => {
+    window.location.assign('/home')
+  }, [])
+
+  const handleFormClose = useCallback(() => {
+    if (selectedForm === FATCA_FORM_TYPES.W9) {
+      setSelectedForm(null)
+      return
+    }
+
+    navigateHome()
+  }, [navigateHome, selectedForm])
+
+  const closeButtonLabel = selectedForm === FATCA_FORM_TYPES.W9
+    ? 'Back to form selection'
+    : 'Back to home'
+
   return (
     <main style={containerStyle}>
-      <FormSelector selectedForm={selectedForm} onChange={handleFormChange} i8n={i8n} />
+      <div style={formHeaderStyle}>
+        <IconButton
+          aria-label={closeButtonLabel}
+          onClick={handleFormClose}
+          type="button"
+        >
+          <CloseIcon />
+        </IconButton>
+      </div>
 
-      {SelectedForm && <SelectedForm />}
+      {shouldShowSelector && (
+        <FormSelector selectedForm={selectedForm} onChange={handleFormChange} i8n={i8n} />
+      )}
+
+      {selectedForm && <SelectedForm />}
 
       <Button
-        disabled={!selectedForm}
         form={selectedFormId}
         type="submit"
         variant="contained"
