@@ -1,15 +1,17 @@
 import { useCallback, useState } from 'react'
-import { Button, IconButton } from '@mui/material'
+import { Button, Collapse, IconButton } from '@mui/material'
 import CloseIcon from '@mui/icons-material/Close'
 import W8 from './w8'
 import W9 from './w9'
 import FormSelector from './components/FormSelector'
 import { FATCA_FORM_IDS, FATCA_FORM_TYPES } from './constants'
 
-const FORM_COMPONENTS = {
-  [FATCA_FORM_TYPES.W9]: W9,
-  [FATCA_FORM_TYPES.W8]: W8,
-}
+const FORM_SECTIONS = [
+  { formType: FATCA_FORM_TYPES.W9, Component: W9 },
+  { formType: FATCA_FORM_TYPES.W8, Component: W8 },
+]
+
+const COLLAPSE_TIMEOUT = 350
 
 const containerStyle = {
   padding: '24px 16px',
@@ -25,7 +27,6 @@ const formHeaderStyle = {
 
 const Fatca = ({ i8n }) => {
   const [selectedForm, setSelectedForm] = useState(null)
-  const SelectedForm = selectedForm ? FORM_COMPONENTS[selectedForm] : null
   const selectedFormId = selectedForm ? FATCA_FORM_IDS[selectedForm] : undefined
   const shouldShowSelector = !selectedForm || selectedForm === FATCA_FORM_TYPES.W8
 
@@ -62,11 +63,26 @@ const Fatca = ({ i8n }) => {
         </IconButton>
       </div>
 
-      {shouldShowSelector && (
+      <Collapse
+        in={shouldShowSelector}
+        mountOnEnter
+        unmountOnExit
+        timeout={COLLAPSE_TIMEOUT}
+      >
         <FormSelector selectedForm={selectedForm} onChange={handleFormChange} i8n={i8n} />
-      )}
+      </Collapse>
 
-      {selectedForm && <SelectedForm />}
+      {FORM_SECTIONS.map(({ formType, Component }) => (
+        <Collapse
+          key={formType}
+          in={selectedForm === formType}
+          mountOnEnter
+          unmountOnExit
+          timeout={COLLAPSE_TIMEOUT}
+        >
+          <Component />
+        </Collapse>
+      ))}
 
       <Button
         form={selectedFormId}
