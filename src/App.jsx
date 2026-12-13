@@ -1,5 +1,5 @@
 
-import CRS from './CRS'
+import Fatca from './Fatca'
 import StateProvider from './providers/StateProvider'
 import { CircularProgress } from '@mui/material'
 import { usePromiseTracker } from 'react-promise-tracker'
@@ -34,7 +34,7 @@ function App() {
 
   return (
     <StateProvider>
-      <CRS />
+      <Fatca />
       <LoadingScreen />
     </StateProvider>
   )
