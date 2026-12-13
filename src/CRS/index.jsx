@@ -11,6 +11,7 @@ import { HIGH_RISK_COUNTRIES } from '../constants/constants'
 import { createCrsSchema } from './validation'
 import { useStore } from '../providers/StateContext'
 import { getCrsIndiciaCountries, getMissingIndiciaFields } from './indicia'
+import { getUnamendedRejectedFields } from './rejectedFields'
 import {
   getCrsDetails,
   getCrsDetailsForMinor,
@@ -281,7 +282,7 @@ const CRS = () => {
     trigger,
     getValues,
     reset,
-    formState: { isSubmitting },
+    formState: { isSubmitting, dirtyFields },
   } = useForm({
     defaultValues,
     // Conditional indicia questions must retain their answers while another
@@ -303,6 +304,11 @@ const CRS = () => {
 
 
   const watchedTaxResidencies = useWatch({ control, name: 'countryOfTaxResidence' }) || []
+  const unamendedRejectedFields = useMemo(
+    () => getUnamendedRejectedFields(rejectedFields, dirtyFields),
+    [dirtyFields, rejectedFields],
+  )
+  const hasUnamendedRejectedFields = unamendedRejectedFields.length > 0
 
   // A row appended programmatically (e.g. from an indicia "Yes") can be missing its country
   // in the watched value, so fall back to the value the row was created with.
@@ -423,6 +429,10 @@ const CRS = () => {
 
   const onSubmit = async (values) => {
     setShowMaxCountriesMessage(false)
+
+    if (hasUnamendedRejectedFields) {
+      return
+    }
 
     setValidateIndicia(true)
 
@@ -605,7 +615,7 @@ const CRS = () => {
           type="submit"
           form="crs-self-certification-form"
           fullWidth
-          disabled={isSubmitting}
+          disabled={isSubmitting || hasUnamendedRejectedFields}
           onClick={(event) => {
             if (openMissingIndiciaQuestion()) {
               event.preventDefault()
