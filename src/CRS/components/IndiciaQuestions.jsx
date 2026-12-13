@@ -24,7 +24,7 @@ const IndiciaQuestions = ({
     onModalClose,
     rejectedFields = [],
 }) => {
-    const { errors } = useFormState({ control })
+    const { errors, dirtyFields } = useFormState({ control })
     const watchedIndiciaCountryDetails = useWatch({
         control,
         name: 'indiciaCountriesDetails',
@@ -130,6 +130,7 @@ const IndiciaQuestions = ({
                                         `indiciaCountriesDetails.${reasonKey}`,
                                         rejectedFields,
                                         errors?.indiciaCountriesDetails?.[reasonKey]?.message,
+                                        dirtyFields,
                                     )}
                                 />
                             </Collapse>

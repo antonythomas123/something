@@ -28,7 +28,7 @@ const HighRiskQuestions = ({
     hasInvestmentSchemeResidence,
     rejectedFields = [],
 }) => {
-    const { errors } = useFormState({ control })
+    const { errors, dirtyFields } = useFormState({ control })
     const holdsResidenceRights = useWatch({ control, name: 'holdsResidenceRightsInOtherJurisdiction' })
     const otherResidenceRightsCountry = useWatch({ control, name: 'otherResidenceRightsCountry' })
     const spentMoreThan90Days = useWatch({ control, name: 'spentMoreThan90DaysInOtherJurisdictionLastYear' })
@@ -59,6 +59,7 @@ const HighRiskQuestions = ({
         fieldPath,
         rejectedFields,
         validationError,
+        dirtyFields,
     )
 
     const highRiskResidencies = (countryOfTaxResidence || []).filter((residency) => (

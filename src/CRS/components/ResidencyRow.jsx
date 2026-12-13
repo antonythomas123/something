@@ -27,7 +27,7 @@ const ResidencyRow = ({
 }) => {
     const UNITED_STATES_COUNTRY_CODE = 'US'
     const base = `countryOfTaxResidence.${index}`
-    const { errors } = useFormState({ control, name: base })
+    const { errors, dirtyFields } = useFormState({ control, name: base })
     const rowErrors = errors?.countryOfTaxResidence?.[index]
 
     const notApplicableTIN = useWatch({ control, name: `${base}.tinNotAvailable` })
@@ -38,6 +38,7 @@ const ResidencyRow = ({
         `${base}.${fieldName}`,
         rejectedFields,
         validationError,
+        dirtyFields,
     )
 
     const isUnitedStates = countryOfTaxResidenceCode === UNITED_STATES_COUNTRY_CODE

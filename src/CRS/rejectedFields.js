@@ -1,6 +1,15 @@
 const getRejectedFieldKey = (fieldPath) => fieldPath.split('.').join('-')
+const getNestedValue = (object, path) => path.split('.').reduce(
+    (value, key) => value?.[key],
+    object,
+)
 
-export const getFieldError = (fieldPath, rejectedFields = [], validationError = '') => {
+export const getFieldError = (
+    fieldPath,
+    rejectedFields = [],
+    validationError = '',
+    dirtyFields = {},
+) => {
     if (validationError) {
         return validationError
     }
@@ -10,5 +19,5 @@ export const getFieldError = (fieldPath, rejectedFields = [], validationError = 
         || rejectedField === getRejectedFieldKey(fieldPath)
     ))
 
-    return isRejected
+    return isRejected && !getNestedValue(dirtyFields, fieldPath)
 }
