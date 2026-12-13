@@ -6,6 +6,7 @@ import { ControlledRadioGroup } from '../../components/CustomRadioGroup'
 import { ControlledSelect } from '../../components/CustomSelect'
 import { ControlledTextField } from '../../components/CustomTextField'
 import reasonableExplanationsData from '../../data/reasonableExplanations.json'
+import { getFieldError } from '../rejectedFields'
 
 const REASON_OPTIONS = [
     ...reasonableExplanationsData,
@@ -25,6 +26,7 @@ const HighRiskQuestions = ({
     onAddCountry,
     countryOfTaxResidence,
     hasInvestmentSchemeResidence,
+    rejectedFields = [],
 }) => {
     const { errors } = useFormState({ control })
     const holdsResidenceRights = useWatch({ control, name: 'holdsResidenceRightsInOtherJurisdiction' })
@@ -53,6 +55,11 @@ const HighRiskQuestions = ({
     })
     const previousSelectedCountryCodes = useRef(selectedCountryCodes)
     const previousHasInvestmentSchemeResidence = useRef(hasInvestmentSchemeResidence)
+    const getError = (fieldPath, validationError) => getFieldError(
+        fieldPath,
+        rejectedFields,
+        validationError,
+    )
 
     const highRiskResidencies = (countryOfTaxResidence || []).filter((residency) => (
         HIGH_RISK_COUNTRIES.includes(residency?.countryOfTaxResidence)
@@ -213,7 +220,10 @@ const HighRiskQuestions = ({
                             option1="Yes"
                             option2="No"
                             label="Do you hold residence rights in any other jurisdiction(s)?"
-                            error={errors?.holdsResidenceRightsInOtherJurisdiction?.message}
+                            error={getError(
+                                'holdsResidenceRightsInOtherJurisdiction',
+                                errors?.holdsResidenceRightsInOtherJurisdiction?.message,
+                            )}
                         />
 
                         <Collapse in={holdsResidenceRights === true} timeout={250} mountOnEnter unmountOnExit>
@@ -225,7 +235,10 @@ const HighRiskQuestions = ({
                                 isCountry={true}
                                 isEditMode={true}
                                 onChange={handleOtherResidenceCountryChange}
-                                error={errors?.otherResidenceRightsCountry?.message}
+                                error={getError(
+                                    'otherResidenceRightsCountry',
+                                    errors?.otherResidenceRightsCountry?.message,
+                                )}
                             />
                         </Collapse>
                     </div>
@@ -237,7 +250,10 @@ const HighRiskQuestions = ({
                     option1="Yes"
                     option2="No"
                     label="Have you spent more than 90 days in any other jurisdiction(s) during the previous year?"
-                    error={errors?.spentMoreThan90DaysInOtherJurisdictionLastYear?.message}
+                    error={getError(
+                        'spentMoreThan90DaysInOtherJurisdictionLastYear',
+                        errors?.spentMoreThan90DaysInOtherJurisdictionLastYear?.message,
+                    )}
                 />
 
                 <Collapse in={spentMoreThan90Days === true} timeout={250} mountOnEnter unmountOnExit>
@@ -250,7 +266,10 @@ const HighRiskQuestions = ({
                             isCountry={true}
                             isEditMode={true}
                             onChange={handleSpentMoreThan90DaysCountryChange}
-                            error={errors?.spentMoreThan90DaysCountry?.message}
+                            error={getError(
+                                'spentMoreThan90DaysCountry',
+                                errors?.spentMoreThan90DaysCountry?.message,
+                            )}
                         />
 
                         <Collapse
@@ -266,7 +285,10 @@ const HighRiskQuestions = ({
                                     option1="Yes"
                                     option2="No"
                                     label={`Do you want to add ${spentMoreThan90DaysCountryName || 'this country'} as country of tax residence?`}
-                                    error={errors?.add90DaysJurisidictionCountryAsCountryOfTaxResidence?.message}
+                                    error={getError(
+                                        'add90DaysJurisidictionCountryAsCountryOfTaxResidence',
+                                        errors?.add90DaysJurisidictionCountryAsCountryOfTaxResidence?.message,
+                                    )}
                                     onChange={handleAddSpentMoreThan90DaysCountryChange}
                                 />
 
@@ -282,7 +304,10 @@ const HighRiskQuestions = ({
                                         options={REASON_OPTIONS}
                                         label="Account Holder Reasonable Explanation related to the country(ies) of Tax Residence"
                                         isEditMode={true}
-                                        error={errors?.reasonForNotAdding90DaysJurisdictionCountryAsCountryOfTaxResidence?.explanationType?.message}
+                                        error={getError(
+                                            'reasonForNotAdding90DaysJurisdictionCountryAsCountryOfTaxResidence.explanationType',
+                                            errors?.reasonForNotAdding90DaysJurisdictionCountryAsCountryOfTaxResidence?.explanationType?.message,
+                                        )}
                                     />
                                     <Collapse
                                         in={reasonForNotAdding90Days?.explanationType === 'OTHERS'}
@@ -295,7 +320,10 @@ const HighRiskQuestions = ({
                                             control={control}
                                             label="Other Explanation"
                                             isEditMode={true}
-                                            error={errors?.reasonForNotAdding90DaysJurisdictionCountryAsCountryOfTaxResidence?.otherExplanation?.message}
+                                            error={getError(
+                                                'reasonForNotAdding90DaysJurisdictionCountryAsCountryOfTaxResidence.otherExplanation',
+                                                errors?.reasonForNotAdding90DaysJurisdictionCountryAsCountryOfTaxResidence?.otherExplanation?.message,
+                                            )}
                                         />
                                     </Collapse>
                                 </Collapse>
@@ -312,7 +340,10 @@ const HighRiskQuestions = ({
                     isCountry={true}
                     isEditMode={true}
                     onChange={handleIncomeTaxCountryChange}
-                    error={errors?.jurisdictionFiledIncomeTaxReturnsPreviousYear?.message}
+                    error={getError(
+                        'jurisdictionFiledIncomeTaxReturnsPreviousYear',
+                        errors?.jurisdictionFiledIncomeTaxReturnsPreviousYear?.message,
+                    )}
                 />
 
                 <Collapse in={incomeTaxCountryIsAdditional} timeout={250} mountOnEnter unmountOnExit>
@@ -323,7 +354,10 @@ const HighRiskQuestions = ({
                             option1="Yes"
                             option2="No"
                             label={`Do you want to add ${incomeTaxCountryName || 'this country'} as country of tax residence?`}
-                            error={errors?.addPreviousPersonalIncomeTaxJurisdictionCountryAsCountryOfTaxResidence?.message}
+                            error={getError(
+                                'addPreviousPersonalIncomeTaxJurisdictionCountryAsCountryOfTaxResidence',
+                                errors?.addPreviousPersonalIncomeTaxJurisdictionCountryAsCountryOfTaxResidence?.message,
+                            )}
                             onChange={handleAddIncomeTaxCountryChange}
                         />
 
@@ -339,7 +373,10 @@ const HighRiskQuestions = ({
                                         options={REASON_OPTIONS}
                                         label="Account Holder Reasonable Explanation related to the country(ies) of Tax Residence"
                                         isEditMode={true}
-                                        error={errors?.reasonForNotAddingPreviousPersonalIncomeTaxJurisdictionCountryAsCountryOfTaxResidence?.explanationType?.message}
+                                        error={getError(
+                                            'reasonForNotAddingPreviousPersonalIncomeTaxJurisdictionCountryAsCountryOfTaxResidence.explanationType',
+                                            errors?.reasonForNotAddingPreviousPersonalIncomeTaxJurisdictionCountryAsCountryOfTaxResidence?.explanationType?.message,
+                                        )}
                                     />
                                     <Collapse
                                         in={reasonForNotAddingPreviousPersonalIncomeTax?.explanationType === 'OTHERS'}
@@ -352,7 +389,10 @@ const HighRiskQuestions = ({
                                             control={control}
                                             label="Other Explanation"
                                             isEditMode={true}
-                                            error={errors?.reasonForNotAddingPreviousPersonalIncomeTaxJurisdictionCountryAsCountryOfTaxResidence?.otherExplanation?.message}
+                                            error={getError(
+                                                'reasonForNotAddingPreviousPersonalIncomeTaxJurisdictionCountryAsCountryOfTaxResidence.otherExplanation',
+                                                errors?.reasonForNotAddingPreviousPersonalIncomeTaxJurisdictionCountryAsCountryOfTaxResidence?.otherExplanation?.message,
+                                            )}
                                         />
                                     </Collapse>
                         </Collapse>

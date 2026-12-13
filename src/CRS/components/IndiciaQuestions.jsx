@@ -5,6 +5,7 @@ import { ControlledSelect } from '../../components/CustomSelect'
 import CustomModal from '../../components/CustomModal'
 import reasonableExplanationsData from '../../data/reasonableExplanations.json'
 import { CRS_INDICIA_FIELDS } from '../indicia'
+import { getFieldError } from '../rejectedFields'
 
 // "Others" must not be offered
 const REASON_OPTIONS = reasonableExplanationsData.filter(
@@ -21,6 +22,7 @@ const IndiciaQuestions = ({
     onAddCountry,
     activeAnswerKey,
     onModalClose,
+    rejectedFields = [],
 }) => {
     const { errors } = useFormState({ control })
     const watchedIndiciaCountryDetails = useWatch({
@@ -124,7 +126,11 @@ const IndiciaQuestions = ({
                                     options={REASON_OPTIONS}
                                     label={`Reasonable Explanation related to the country(ies) of Tax Residence${countryName ? ` (${countryName})` : ''}`}
                                     isEditMode={true}
-                                    error={errors?.indiciaCountriesDetails?.[reasonKey]?.message}
+                                    error={getFieldError(
+                                        `indiciaCountriesDetails.${reasonKey}`,
+                                        rejectedFields,
+                                        errors?.indiciaCountriesDetails?.[reasonKey]?.message,
+                                    )}
                                 />
                             </Collapse>
                         </div>

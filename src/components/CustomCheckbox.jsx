@@ -1,11 +1,12 @@
 import { Controller } from 'react-hook-form'
 import { Check as CheckIcon } from '@mui/icons-material'
 
-const checkboxStyle = (checked, disabled) => ({
+const checkboxStyle = (checked, disabled, error) => ({
     width: "24px",
     height: "24px",
     borderRadius: "4px",
-    border: checked ? "none" : "1px solid #02142E",
+    border: checked ? "none" : `1px solid ${error ? '#D32F2F' : '#02142E'}`,
+    boxShadow: checked && error ? '0 0 0 1px #D32F2F' : 'none',
     backgroundColor: checked ? "#1501FF" : "transparent",
     display: "flex",
     alignItems: "center",
@@ -17,7 +18,7 @@ const checkboxStyle = (checked, disabled) => ({
     transition: "background-color 0.15s ease, border-color 0.15s ease",
 })
 
-const CustomCheckbox = ({ checked, onChange, disabled = false, onBlur, inputRef }) => {
+const CustomCheckbox = ({ checked, onChange, disabled = false, onBlur, inputRef, error = false }) => {
     const handleKeyDown = (event) => {
         if (disabled || (event.key !== "Enter" && event.key !== " ")) return
 
@@ -35,7 +36,7 @@ const CustomCheckbox = ({ checked, onChange, disabled = false, onBlur, inputRef 
             onKeyDown={handleKeyDown}
             onBlur={onBlur}
         >
-            <div style={checkboxStyle(checked, disabled)}>
+            <div style={checkboxStyle(checked, disabled, error)}>
                 {checked && <CheckIcon sx={{ color: "#fff", fontSize: 18 }} />}
             </div>
         </div>
@@ -44,7 +45,7 @@ const CustomCheckbox = ({ checked, onChange, disabled = false, onBlur, inputRef 
 
 export default CustomCheckbox
 
-export const ControlledCheckbox = ({ name, control, disabled, onChange }) => {
+export const ControlledCheckbox = ({ name, control, disabled, onChange, error }) => {
     return (
         <Controller
             name={name}
@@ -57,6 +58,7 @@ export const ControlledCheckbox = ({ name, control, disabled, onChange }) => {
                         onChange?.(nextValue)
                     }}
                     disabled={disabled}
+                    error={error}
                     onBlur={field.onBlur}
                     inputRef={field.ref}
                 />

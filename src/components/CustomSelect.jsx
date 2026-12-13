@@ -243,7 +243,7 @@ const CustomSelect = ({
                         marginLeft: flagIcon ? '-18px !important' : null
                     }
                 }}
-                helperText={error ? error : helperText}
+                helperText={typeof error === 'string' ? error : helperText}
                 error={!!error}
                 value={value ?? ""}
                 variant="filled"

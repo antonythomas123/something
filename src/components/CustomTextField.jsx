@@ -67,7 +67,7 @@ const CustomTextField = ({
             onBlur={onBlur}
             inputRef={inputRef}
             error={!!error}
-            helperText={error ? error : helperText}
+            helperText={typeof error === 'string' ? error : helperText}
             placeholder={placeholder}
             sx={{
                 color: "#02142E",

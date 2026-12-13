@@ -9,6 +9,7 @@ import { Collapse } from '@mui/material'
 import reasonForNotFillingData from '../../data/reasonsForNotFilling.json'
 import { AUTO_TIN_VALIDATIONS, DEFAULT_TIN_MAX_LENGTH } from '../../data/autoTinValidations'
 import { COUNTRIES_WITHOUT_TIN, DEFAULT_REASON_FOR_NO_TIN } from '../../data/countriesWithoutTin'
+import { getFieldError } from '../rejectedFields'
 
 const ResidencyRow = ({
     index,
@@ -22,6 +23,7 @@ const ResidencyRow = ({
     initialCountryOfTaxResidence,
     isCountryLocked = false,
     onInvestmentSchemeChange,
+    rejectedFields = [],
 }) => {
     const UNITED_STATES_COUNTRY_CODE = 'US'
     const base = `countryOfTaxResidence.${index}`
@@ -32,6 +34,11 @@ const ResidencyRow = ({
     const watchedCountryOfTaxResidenceCode = useWatch({ control, name: `${base}.countryOfTaxResidence` })
     const countryOfTaxResidenceCode = watchedCountryOfTaxResidenceCode || initialCountryOfTaxResidence
     const reason = useWatch({ control, name: `${base}.tinReason` })
+    const getError = (fieldName, validationError) => getFieldError(
+        `${base}.${fieldName}`,
+        rejectedFields,
+        validationError,
+    )
 
     const isUnitedStates = countryOfTaxResidenceCode === UNITED_STATES_COUNTRY_CODE
     const isHighRiskCountry = HIGH_RISK_COUNTRIES.includes(countryOfTaxResidenceCode)
@@ -98,7 +105,7 @@ const ResidencyRow = ({
                 options={availableCountries}
                 label="Country"
                 disabled={isCountryLocked}
-                error={rowErrors?.countryOfTaxResidence?.message}
+                error={getError('countryOfTaxResidence', rowErrors?.countryOfTaxResidence?.message)}
                 isCountry={true}
                 isEditMode={true}
                 onChange={handleCountryChange}
@@ -111,7 +118,7 @@ const ResidencyRow = ({
                 isEditMode={true}
                 disabled={isUnitedStates || notApplicableTIN}
                 maxLength={tinHasAutomaticValidation ? undefined : DEFAULT_TIN_MAX_LENGTH}
-                error={rowErrors?.tin?.message}
+                error={getError('tin', rowErrors?.tin?.message)}
             />
 
             <div style={{ display: 'flex', gap: '8px' }}>
@@ -120,8 +127,11 @@ const ResidencyRow = ({
                     control={control}
                     disabled={isUnitedStates}
                     onChange={handleNotApplicableTINChange}
+                    error={getError('tinNotAvailable')}
                 />
-                <span>TIN is not applicable</span>
+                <span style={{ color: getError('tinNotAvailable') ? '#D32F2F' : undefined }}>
+                    TIN is not applicable
+                </span>
 
             </div>
 
@@ -132,7 +142,7 @@ const ResidencyRow = ({
                     isEditMode={true}
                     options={reasonForNotFillingData}
                     label="Reason for not filling TIN number"
-                    error={rowErrors?.tinReason?.message}
+                    error={getError('tinReason', rowErrors?.tinReason?.message)}
                 />
             </Collapse>
 
@@ -142,7 +152,7 @@ const ResidencyRow = ({
                     control={control}
                     isEditMode={true}
                     label="Explanation for reason B"
-                    error={rowErrors?.reasonBExplanation?.message}
+                    error={getError('reasonBExplanation', rowErrors?.reasonBExplanation?.message)}
                 />
             </Collapse>
 
@@ -153,7 +163,10 @@ const ResidencyRow = ({
                     control={control}
                     option1={"Yes"}
                     option2={"No"}
-                    error={rowErrors?.investmentSchemeQuestions?.obtainedResidenceRightsByInvestmentScheme?.message}
+                    error={getError(
+                        'investmentSchemeQuestions.obtainedResidenceRightsByInvestmentScheme',
+                        rowErrors?.investmentSchemeQuestions?.obtainedResidenceRightsByInvestmentScheme?.message,
+                    )}
                     label={`Did you obtain residence rights in ${residenceCountry} under an investment/Residency by Investment scheme?`}
                     onChange={onInvestmentSchemeChange}
                 />

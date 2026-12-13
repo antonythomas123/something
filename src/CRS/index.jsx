@@ -91,6 +91,16 @@ const unwrapCrsDetails = (crsDetails) => {
   return crsDetails ?? {}
 }
 
+const getRejectedFields = (crsDetails) => {
+  const details = unwrapCrsDetails(crsDetails)
+
+  return Array.isArray(crsDetails?.rejectedFields)
+    ? crsDetails.rejectedFields
+    : Array.isArray(details?.rejectedFields)
+      ? details.rejectedFields
+      : []
+}
+
 const mapCrsDetailsToFormValues = (crsDetails, defaultValues, fallbackCountryCode = '') => {
   const details = unwrapCrsDetails(crsDetails)
   const taxResidencies = getTaxResidencies(details)
@@ -162,7 +172,11 @@ const mapCrsDetailsToFormValues = (crsDetails, defaultValues, fallbackCountryCod
 
 const mapCrsDetailsToPostPayload = (crsDetails) => {
   const details = unwrapCrsDetails(crsDetails)
-  const { taxResidencies, ...postPayload } = details
+  const taxResidencies = details.taxResidencies
+  const postPayload = { ...details }
+
+  delete postPayload.taxResidencies
+  delete postPayload.rejectedFields
 
   return {
     ...postPayload,
@@ -202,6 +216,7 @@ const CRS = () => {
   const [activeIndiciaAnswerKey, setActiveIndiciaAnswerKey] = useState(null)
   const [investmentSchemeAnswers, setInvestmentSchemeAnswers] = useState({})
   const [initialCrsDetails, setInitialCrsDetails] = useState({})
+  const [rejectedFields, setRejectedFields] = useState([])
   const indiciaSectionRef = useRef(null)
 
   const applicationId = kycDetails?.applicationDetails?.minorId ? kycDetails?.applicationDetails?.minorId : kycDetails?.applicationDetails?.appId
@@ -454,6 +469,7 @@ const CRS = () => {
 
         // Support both a direct payload and the common { data: payload } API shape.
         const crsDetails = response?.data ?? response
+        setRejectedFields(getRejectedFields(crsDetails))
         const taxResidencies = getTaxResidencies(crsDetails)
         const addFallbackCountry = shouldAddFallbackCountry(
           taxResidencies,
@@ -525,6 +541,7 @@ const CRS = () => {
                 && item.countryOfTaxResidence === fallbackCountryCode
               )}
               onInvestmentSchemeChange={(answer) => handleInvestmentSchemeChange(item.id, answer)}
+              rejectedFields={rejectedFields}
             />
           ))}
 
@@ -542,6 +559,7 @@ const CRS = () => {
             onAddCountry={appendCountryIfMissing}
             countryOfTaxResidence={countryOfTaxResidence}
             hasInvestmentSchemeResidence={hasInvestmentSchemeResidence}
+            rejectedFields={rejectedFields}
           />
 
           <div ref={indiciaSectionRef}>
@@ -555,6 +573,7 @@ const CRS = () => {
               onAddCountry={appendCountryIfMissing}
               activeAnswerKey={activeIndiciaAnswerKey}
               onModalClose={() => setActiveIndiciaAnswerKey(null)}
+              rejectedFields={rejectedFields}
             />
           </div>
         </div>

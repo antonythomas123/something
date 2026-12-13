@@ -17,8 +17,8 @@ const CustomRadioGroup = ({
     }
     return (
         <div>
-            <label>{label}</label>
-            <div style={{ border: '1px solid #02142E', borderRadius: '8px' }}>
+            <label style={{ color: error ? '#D32F2F' : undefined }}>{label}</label>
+            <div style={{ border: `1px solid ${error ? '#D32F2F' : '#02142E'}`, borderRadius: '8px' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between' }}>
                     <div style={{ padding: '8px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '50%' }}>
                         <span>{option1}</span>
@@ -46,8 +46,8 @@ const CustomRadioGroup = ({
                 </div>
             </div>
 
-            {error && (
-                <div>{error}</div>
+            {typeof error === 'string' && (
+                <div style={{ color: '#D32F2F' }}>{error}</div>
             )}
         </div>
     )
