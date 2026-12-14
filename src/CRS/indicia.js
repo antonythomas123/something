@@ -66,6 +66,35 @@ export const getCrsIndiciaCountries = (kycDetails) => {
     }
 }
 
+const getIndiciaCountrySnapshotKey = (answerKey) => `${answerKey}Country`
+
+// An indicia answer belongs to the country that was shown when the question
+// was answered. If that source country changes, the old answer and reason are
+// no longer applicable.
+export const syncIndiciaCountryDetails = (
+    indiciaCountriesDetails = {},
+    indiciaCountries = {},
+) => {
+    const syncedDetails = { ...indiciaCountriesDetails }
+
+    CRS_INDICIA_FIELDS.forEach(({ answerKey, countryKey, reasonKey }) => {
+        const currentCountry = indiciaCountries?.[countryKey] || ''
+        const snapshotKey = getIndiciaCountrySnapshotKey(answerKey)
+        const savedCountry = syncedDetails[snapshotKey]
+
+        if (savedCountry && savedCountry !== currentCountry) {
+            syncedDetails[answerKey] = null
+            syncedDetails[reasonKey] = ''
+        }
+
+        // Keep the country associated with the answer in sync. This also
+        // initializes the snapshot for older records that do not have one.
+        syncedDetails[snapshotKey] = currentCountry
+    })
+
+    return syncedDetails
+}
+
 export const getMissingIndiciaFields = ({
     countryOfTaxResidence = [],
     indiciaCountries = {},
@@ -80,9 +109,13 @@ export const getMissingIndiciaFields = ({
     return CRS_INDICIA_FIELDS.filter(({ answerKey, countryKey }) => {
         const countryCode = indiciaCountries?.[countryKey]
         const answer = indiciaCountriesDetails?.[answerKey]
+        const savedCountry = indiciaCountriesDetails?.[
+            getIndiciaCountrySnapshotKey(answerKey)
+        ]
+        const hasChangedCountry = Boolean(savedCountry) && savedCountry !== countryCode
 
         return Boolean(countryCode)
             && !selectedCountryCodes.has(countryCode)
-            && answer !== false
+            && (answer !== false || hasChangedCountry)
     })
 }

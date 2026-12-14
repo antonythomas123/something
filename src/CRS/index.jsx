@@ -10,7 +10,12 @@ import countriesData from '../data/countries.json'
 import { HIGH_RISK_COUNTRIES } from '../constants/constants'
 import { createCrsSchema } from './validation'
 import { useStore } from '../providers/StateContext'
-import { getCrsIndiciaCountries, getMissingIndiciaFields } from './indicia'
+import {
+  CRS_INDICIA_FIELDS,
+  getCrsIndiciaCountries,
+  getMissingIndiciaFields,
+  syncIndiciaCountryDetails,
+} from './indicia'
 import { getUnamendedRejectedFields } from './rejectedFields'
 import {
   getCrsDetails,
@@ -102,7 +107,12 @@ const getRejectedFields = (crsDetails) => {
       : []
 }
 
-const mapCrsDetailsToFormValues = (crsDetails, defaultValues, fallbackCountryCode = '') => {
+const mapCrsDetailsToFormValues = (
+  crsDetails,
+  defaultValues,
+  fallbackCountryCode = '',
+  indiciaCountries = {},
+) => {
   const details = unwrapCrsDetails(crsDetails)
   const taxResidencies = getTaxResidencies(details)
   const hasRetrievedTaxResidencyCountry = taxResidencies.some(
@@ -135,6 +145,13 @@ const mapCrsDetailsToFormValues = (crsDetails, defaultValues, fallbackCountryCod
   const spentMoreThan90DaysCountry = details?.spentMoreThan90DaysCountry ?? ''
   const jurisdictionFiledIncomeTaxReturnsPreviousYear =
     details?.jurisdictionFiledIncomeTaxReturnsPreviousYear ?? ''
+  const indiciaCountriesDetails = syncIndiciaCountryDetails(
+    {
+      ...defaultValues.indiciaCountriesDetails,
+      ...details?.indiciaCountriesDetails,
+    },
+    indiciaCountries,
+  )
 
   return {
     ...defaultValues,
@@ -164,10 +181,7 @@ const mapCrsDetailsToFormValues = (crsDetails, defaultValues, fallbackCountryCod
     reasonForNotAddingPreviousPersonalIncomeTaxJurisdictionCountryAsCountryOfTaxResidence:
       details?.reasonForNotAddingPreviousPersonalIncomeTaxJurisdictionCountryAsCountryOfTaxResidence
       ?? defaultValues.reasonForNotAddingPreviousPersonalIncomeTaxJurisdictionCountryAsCountryOfTaxResidence,
-    indiciaCountriesDetails: {
-      ...defaultValues.indiciaCountriesDetails,
-      ...details?.indiciaCountriesDetails,
-    },
+    indiciaCountriesDetails,
   }
 }
 
@@ -231,6 +245,11 @@ const CRS = () => {
     () => getCrsIndiciaCountries(kycDetails),
     [kycDetails],
   )
+  const indiciaCountriesRef = useRef(indiciaCountries)
+
+  useEffect(() => {
+    indiciaCountriesRef.current = indiciaCountries
+  }, [indiciaCountries])
 
   const [fallbackCountryCode, setFallbackCountryCode] = useState(
     indiciaCountries.personal,
@@ -264,14 +283,19 @@ const CRS = () => {
     indiciaCountriesDetails: {
       personalIndicia: null,
       personalIndiciaReasonForNotAdding: "",
+      personalIndiciaCountry: "",
       employmentIndicia: null,
       employmentIndiciaReasonForNotAdding: "",
+      employmentIndiciaCountry: "",
       residentialIndicia: null,
       residentialIndiciaReasonForNotAdding: '',
+      residentialIndiciaCountry: '',
       telephone1Indicia: null,
       telephone1IndiciaReasonForNotAdding: '',
+      telephone1IndiciaCountry: '',
       telephone2Indicia: null,
       telephone2IndiciaReasonForNotAdding: '',
+      telephone2IndiciaCountry: '',
     }
   }), [indiciaCountries.personal])
 
@@ -304,6 +328,10 @@ const CRS = () => {
 
 
   const watchedTaxResidencies = useWatch({ control, name: 'countryOfTaxResidence' }) || []
+  const watchedIndiciaCountriesDetails = useWatch({
+    control,
+    name: 'indiciaCountriesDetails',
+  })
   const unamendedRejectedFields = useMemo(
     () => getUnamendedRejectedFields(rejectedFields, dirtyFields),
     [dirtyFields, rejectedFields],
@@ -341,6 +369,48 @@ const CRS = () => {
   useEffect(() => {
     restoreRowCountries()
   }, [restoreRowCountries])
+
+  // KYC source countries can change while this form is mounted. Clear any
+  // answer that belongs to the previous source country so its explanation is
+  // hidden and Review treats the new source as unanswered.
+  useEffect(() => {
+    const currentDetails = watchedIndiciaCountriesDetails || {}
+    const syncedDetails = syncIndiciaCountryDetails(
+      currentDetails,
+      indiciaCountries,
+    )
+
+    CRS_INDICIA_FIELDS.forEach(({ answerKey, reasonKey }) => {
+      const snapshotKey = `${answerKey}Country`
+      const currentAnswer = currentDetails[answerKey]
+      const currentReason = currentDetails[reasonKey]
+      const currentCountry = currentDetails[snapshotKey]
+
+      if (currentAnswer !== syncedDetails[answerKey]) {
+        setValue(
+          `indiciaCountriesDetails.${answerKey}`,
+          syncedDetails[answerKey],
+          { shouldDirty: true, shouldValidate: true },
+        )
+      }
+
+      if (currentReason !== syncedDetails[reasonKey]) {
+        setValue(
+          `indiciaCountriesDetails.${reasonKey}`,
+          syncedDetails[reasonKey],
+          { shouldDirty: true, shouldValidate: true },
+        )
+      }
+
+      if (currentCountry !== syncedDetails[snapshotKey]) {
+        setValue(
+          `indiciaCountriesDetails.${snapshotKey}`,
+          syncedDetails[snapshotKey],
+          { shouldValidate: true },
+        )
+      }
+    })
+  }, [indiciaCountries, setValue, watchedIndiciaCountriesDetails])
 
   const handleInvestmentSchemeChange = useCallback((index, answer) => {
     setInvestmentSchemeAnswers((currentAnswers) => ({
@@ -407,15 +477,39 @@ const CRS = () => {
   }, [append, countryOfTaxResidence, fields.length, setValue])
 
   const openMissingIndiciaQuestion = useCallback((formValues = getValues()) => {
+    const syncedIndiciaCountriesDetails = syncIndiciaCountryDetails(
+      formValues.indiciaCountriesDetails,
+      indiciaCountries,
+    )
     const missingIndiciaFields = getMissingIndiciaFields({
       countryOfTaxResidence: formValues.countryOfTaxResidence,
       indiciaCountries,
-      indiciaCountriesDetails: formValues.indiciaCountriesDetails,
+      indiciaCountriesDetails: syncedIndiciaCountriesDetails,
     })
 
     if (missingIndiciaFields.length === 0) {
       return false
     }
+
+    CRS_INDICIA_FIELDS.forEach(({ answerKey, countryKey, reasonKey }) => {
+      const snapshotKey = `${answerKey}Country`
+      setValue(
+        `indiciaCountriesDetails.${answerKey}`,
+        syncedIndiciaCountriesDetails[answerKey],
+        { shouldDirty: true, shouldValidate: true },
+      )
+      setValue(
+        `indiciaCountriesDetails.${snapshotKey}`,
+        indiciaCountries[countryKey] || '',
+        { shouldValidate: true },
+      )
+
+      setValue(
+        `indiciaCountriesDetails.${reasonKey}`,
+        syncedIndiciaCountriesDetails[reasonKey],
+        { shouldDirty: true, shouldValidate: true },
+      )
+    })
 
     setValidateIndicia(true)
     setShowIndiciaQuestions(true)
@@ -425,7 +519,7 @@ const CRS = () => {
       indiciaSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
     }, 300)
     return true
-  }, [getValues, indiciaCountries])
+  }, [getValues, indiciaCountries, setValue])
 
   const onSubmit = async (values) => {
     setShowMaxCountriesMessage(false)
@@ -479,20 +573,22 @@ const CRS = () => {
 
         // Support both a direct payload and the common { data: payload } API shape.
         const crsDetails = response?.data ?? response
+        const currentIndiciaCountries = indiciaCountriesRef.current
         setRejectedFields(getRejectedFields(crsDetails))
         const taxResidencies = getTaxResidencies(crsDetails)
         const addFallbackCountry = shouldAddFallbackCountry(
           taxResidencies,
-          indiciaCountries.personal,
+          currentIndiciaCountries.personal,
         )
 
         reset(mapCrsDetailsToFormValues(
           crsDetails,
           defaultValues,
-          indiciaCountries.personal,
+          currentIndiciaCountries.personal,
+          currentIndiciaCountries,
         ))
         setFallbackCountryCode(
-          addFallbackCountry ? indiciaCountries.personal : '',
+          addFallbackCountry ? currentIndiciaCountries.personal : '',
         )
         setInitialCrsDetails(mapCrsDetailsToPostPayload(crsDetails))
       } catch (error) {

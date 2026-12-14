@@ -4,7 +4,7 @@ import { HIGH_RISK_COUNTRIES } from '../constants/constants.js'
 import { CRS_INDICIA_FIELDS } from './indicia.js'
 
 
-export const createCrsSchema = ({ indiciaCountries = {}, validateIndicia = false } = {}) => {
+export const createCrsSchema = ({ indiciaCountries = {} } = {}) => {
     const optionalString = () => yup.string().nullable().notRequired()
     const optionalBoolean = () => yup.boolean().nullable().notRequired()
     const optionalReason = () => yup.object({
@@ -238,8 +238,10 @@ export const createCrsSchema = ({ indiciaCountries = {}, validateIndicia = false
 
                 if (!countryCode || taxResidenceCodes.has(countryCode)) continue
 
-                const answer = details[answerKey]
-                const reason = details[reasonKey]
+                const savedCountry = details[`${answerKey}Country`]
+                const hasChangedCountry = Boolean(savedCountry) && savedCountry !== countryCode
+                const answer = hasChangedCountry ? undefined : details[answerKey]
+                const reason = hasChangedCountry ? '' : details[reasonKey]
 
                 if (answer !== true && answer !== false) {
                     errors.push(
