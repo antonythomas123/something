@@ -222,42 +222,48 @@ export const createCrsSchema = ({ indiciaCountries = {}, validateIndicia = false
         },
     ).test(
         'crs-indicia-questions',
-        'Field cannot be empty',
-        function validateCrsIndiciaQuestions(value) {
-            if (!validateIndicia) return true
-
+        "Field cannot be empty",
+        function (value) {
             const taxResidenceCodes = new Set(
                 (value?.countryOfTaxResidence || [])
-                    .map((residency) => residency?.countryOfTaxResidence)
-                    .filter(Boolean),
+                    .map(residency => residency?.countryOfTaxResidence)
+                    .filter(Boolean)
             )
-            const indiciaCountriesDetails = value?.indiciaCountriesDetails || {}
 
+            const details = value?.indiciaCountriesDetails || {}
             const errors = []
 
             for (const { answerKey, countryKey, reasonKey } of CRS_INDICIA_FIELDS) {
                 const countryCode = indiciaCountries?.[countryKey]
+
                 if (!countryCode || taxResidenceCodes.has(countryCode)) continue
 
-                const answer = indiciaCountriesDetails[answerKey]
+                const answer = details[answerKey]
+                const reason = details[reasonKey]
+
                 if (answer !== true && answer !== false) {
-                    errors.push(this.createError({
-                        path: `indiciaCountriesDetails.${answerKey}`,
-                        message: 'Field cannot be empty',
-                    }))
+                    errors.push(
+                        this.createError({
+                            path: `indiciaCountriesDetails.${answerKey}`,
+                            message: "Field cannot be empty",
+                        })
+                    )
                     continue
                 }
 
-                if (answer === false && !indiciaCountriesDetails[reasonKey]) {
-                    errors.push(this.createError({
-                        path: `indiciaCountriesDetails.${reasonKey}`,
-                        message: 'Field cannot be empty',
-                    }))
+                if (answer === false && !reason?.trim()) {
+                    errors.push(
+                        this.createError({
+                            path: `indiciaCountriesDetails.${reasonKey}`,
+                            message: "Field cannot be empty",
+                        })
+                    )
                 }
             }
 
-            // Report every unanswered question at once, not just the first one
-            return errors.length > 0 ? new yup.ValidationError(errors) : true
-        },
+            return errors.length
+                ? new yup.ValidationError(errors)
+                : true
+        }
     )
 }
