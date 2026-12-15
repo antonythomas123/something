@@ -71,8 +71,14 @@ export const getIndiciaCountrySnapshotKey = ({ answerKey, countrySnapshotKey }) 
 export const syncIndiciaCountryDetails = (
     indiciaCountriesDetails = {},
     indiciaCountries = {},
+    countryOfTaxResidence = [],
 ) => {
     const syncedDetails = { ...indiciaCountriesDetails }
+    const selectedCountryCodes = new Set(
+        countryOfTaxResidence
+            .map((residency) => residency?.countryOfTaxResidence)
+            .filter(Boolean),
+    )
 
     CRS_INDICIA_FIELDS.forEach((field) => {
         const { answerKey, countryKey, reasonKey } = field
@@ -83,6 +89,11 @@ export const syncIndiciaCountryDetails = (
         if (savedCountry && savedCountry !== currentCountry) {
             syncedDetails[answerKey] = null
             syncedDetails[reasonKey] = ''
+        }
+
+        if (selectedCountryCodes.has(currentCountry)) {
+            syncedDetails[snapshotKey] = ''
+            return
         }
 
         // Keep the country associated with the answer in sync. This also

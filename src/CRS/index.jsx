@@ -153,6 +153,7 @@ const mapCrsDetailsToFormValues = (
       ...details?.indiciaCountriesDetails,
     }),
     indiciaCountries,
+    storedTaxResidencies,
   )
 
   return {
@@ -383,6 +384,7 @@ const CRS = () => {
     const syncedDetails = syncIndiciaCountryDetails(
       currentDetails,
       indiciaCountries,
+      countryOfTaxResidence,
     )
 
     CRS_INDICIA_FIELDS.forEach((field) => {
@@ -416,7 +418,7 @@ const CRS = () => {
         )
       }
     })
-  }, [indiciaCountries, setValue, watchedIndiciaCountriesDetails])
+  }, [countryOfTaxResidence, indiciaCountries, setValue, watchedIndiciaCountriesDetails])
 
   const handleInvestmentSchemeChange = useCallback((index, answer) => {
     setInvestmentSchemeAnswers((currentAnswers) => ({
@@ -486,6 +488,7 @@ const CRS = () => {
     const syncedIndiciaCountriesDetails = syncIndiciaCountryDetails(
       formValues.indiciaCountriesDetails,
       indiciaCountries,
+      formValues.countryOfTaxResidence,
     )
     const missingIndiciaFields = getMissingIndiciaFields({
       countryOfTaxResidence: formValues.countryOfTaxResidence,
@@ -498,7 +501,7 @@ const CRS = () => {
     }
 
     CRS_INDICIA_FIELDS.forEach((field) => {
-      const { answerKey, countryKey, reasonKey } = field
+      const { answerKey, reasonKey } = field
       const snapshotKey = getIndiciaCountrySnapshotKey(field)
       setValue(
         `indiciaCountriesDetails.${answerKey}`,
@@ -507,7 +510,7 @@ const CRS = () => {
       )
       setValue(
         `indiciaCountriesDetails.${snapshotKey}`,
-        indiciaCountries[countryKey] || '',
+        syncedIndiciaCountriesDetails[snapshotKey],
         { shouldValidate: true },
       )
 
