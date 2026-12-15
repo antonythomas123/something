@@ -78,14 +78,13 @@ const IndiciaQuestions = ({
                 const countryName = countries?.find((country) => country?.value === countryCode)?.name
                 const answer = indiciaCountriesDetails?.[answerKey]
                 const field = CRS_INDICIA_FIELDS.find((item) => item.answerKey === answerKey)
-                const hasSavedAnswer = answer === true || answer === false
                 const isVisible = !selectedCountryCodes?.includes(countryCode)
                     || answer === true
 
                 return (
                     <Collapse
                         key={answerKey}
-                        in={(showQuestions || hasSavedAnswer) && isVisible}
+                        in={showQuestions && isVisible}
                         timeout={250}
                         mountOnEnter
                     >
