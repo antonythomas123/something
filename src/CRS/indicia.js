@@ -31,6 +31,7 @@ export const CRS_INDICIA_FIELDS = [
     {
         answerKey: 'residentialMobileNumberIndicia',
         countryKey: 'telephone1',
+        countrySnapshotKey: 'residentialMobileNumberCountry',
         fieldLabel: 'Telephone number (Mobile code 1)',
         reasonKey: 'residentialMobileNumberIndiciaReasonForNotAdding',
     }
@@ -60,7 +61,9 @@ export const getCrsIndiciaCountries = (kycDetails) => {
     }
 }
 
-const getIndiciaCountrySnapshotKey = (answerKey) => `${answerKey}Country`
+export const getIndiciaCountrySnapshotKey = ({ answerKey, countrySnapshotKey }) => (
+    countrySnapshotKey || `${answerKey}Country`
+)
 
 // An indicia answer belongs to the country that was shown when the question
 // was answered. If that source country changes, the old answer and reason are
@@ -71,9 +74,10 @@ export const syncIndiciaCountryDetails = (
 ) => {
     const syncedDetails = { ...indiciaCountriesDetails }
 
-    CRS_INDICIA_FIELDS.forEach(({ answerKey, countryKey, reasonKey }) => {
+    CRS_INDICIA_FIELDS.forEach((field) => {
+        const { answerKey, countryKey, reasonKey } = field
         const currentCountry = indiciaCountries?.[countryKey] || ''
-        const snapshotKey = getIndiciaCountrySnapshotKey(answerKey)
+        const snapshotKey = getIndiciaCountrySnapshotKey(field)
         const savedCountry = syncedDetails[snapshotKey]
 
         if (savedCountry && savedCountry !== currentCountry) {
@@ -95,10 +99,22 @@ export const syncIndiciaCountryDetails = (
 export const normalizeInitialIndiciaDetails = (indiciaCountriesDetails = {}) => {
     const normalizedDetails = { ...indiciaCountriesDetails }
 
-    CRS_INDICIA_FIELDS.forEach(({ answerKey, reasonKey }) => {
+    CRS_INDICIA_FIELDS.forEach((field) => {
+        const { answerKey, reasonKey } = field
+        const snapshotKey = getIndiciaCountrySnapshotKey(field)
+        const generatedSnapshotKey = `${answerKey}Country`
         const answer = normalizedDetails[answerKey]
         const reason = normalizedDetails[reasonKey]
         const hasReason = typeof reason === 'string' ? Boolean(reason.trim()) : Boolean(reason)
+
+        // Migrate the snapshot created by the old answerKey-based naming
+        // before it can be included in the update payload.
+        if (snapshotKey !== generatedSnapshotKey) {
+            if (!normalizedDetails[snapshotKey] && normalizedDetails[generatedSnapshotKey]) {
+                normalizedDetails[snapshotKey] = normalizedDetails[generatedSnapshotKey]
+            }
+            delete normalizedDetails[generatedSnapshotKey]
+        }
 
         if (answer === false && !hasReason) {
             normalizedDetails[answerKey] = null
@@ -119,11 +135,12 @@ export const getMissingIndiciaFields = ({
             .filter(Boolean),
     )
 
-    return CRS_INDICIA_FIELDS.filter(({ answerKey, countryKey }) => {
+    return CRS_INDICIA_FIELDS.filter((field) => {
+        const { answerKey, countryKey } = field
         const countryCode = indiciaCountries?.[countryKey]
         const answer = indiciaCountriesDetails?.[answerKey]
         const savedCountry = indiciaCountriesDetails?.[
-            getIndiciaCountrySnapshotKey(answerKey)
+            getIndiciaCountrySnapshotKey(field)
         ]
         const hasChangedCountry = Boolean(savedCountry) && savedCountry !== countryCode
 

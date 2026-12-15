@@ -1,7 +1,7 @@
 import * as yup from 'yup'
 import { AUTO_TIN_VALIDATIONS, DEFAULT_TIN_MAX_LENGTH } from '../data/autoTinValidations.js'
 import { HIGH_RISK_COUNTRIES } from '../constants/constants.js'
-import { CRS_INDICIA_FIELDS } from './indicia.js'
+import { CRS_INDICIA_FIELDS, getIndiciaCountrySnapshotKey } from './indicia.js'
 
 
 export const createCrsSchema = ({ indiciaCountries = {} } = {}) => {
@@ -231,12 +231,13 @@ export const createCrsSchema = ({ indiciaCountries = {} } = {}) => {
             const details = value?.indiciaCountriesDetails || {}
             const errors = []
 
-            for (const { answerKey, countryKey, reasonKey } of CRS_INDICIA_FIELDS) {
+            for (const field of CRS_INDICIA_FIELDS) {
+                const { answerKey, countryKey, reasonKey } = field
                 const countryCode = indiciaCountries?.[countryKey]
 
                 if (!countryCode || taxResidenceCodes.has(countryCode)) continue
 
-                const savedCountry = details[`${answerKey}Country`]
+                const savedCountry = details[getIndiciaCountrySnapshotKey(field)]
                 const hasChangedCountry = Boolean(savedCountry) && savedCountry !== countryCode
                 const answer = hasChangedCountry ? undefined : details[answerKey]
                 const reason = hasChangedCountry ? '' : details[reasonKey]

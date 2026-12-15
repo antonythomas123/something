@@ -13,6 +13,7 @@ import { useStore } from '../providers/StateContext'
 import {
   CRS_INDICIA_FIELDS,
   getCrsIndiciaCountries,
+  getIndiciaCountrySnapshotKey,
   getMissingIndiciaFields,
   normalizeInitialIndiciaDetails,
   syncIndiciaCountryDetails,
@@ -384,8 +385,9 @@ const CRS = () => {
       indiciaCountries,
     )
 
-    CRS_INDICIA_FIELDS.forEach(({ answerKey, reasonKey }) => {
-      const snapshotKey = `${answerKey}Country`
+    CRS_INDICIA_FIELDS.forEach((field) => {
+      const { answerKey, reasonKey } = field
+      const snapshotKey = getIndiciaCountrySnapshotKey(field)
       const currentAnswer = currentDetails[answerKey]
       const currentReason = currentDetails[reasonKey]
       const currentCountry = currentDetails[snapshotKey]
@@ -495,8 +497,9 @@ const CRS = () => {
       return false
     }
 
-    CRS_INDICIA_FIELDS.forEach(({ answerKey, countryKey, reasonKey }) => {
-      const snapshotKey = `${answerKey}Country`
+    CRS_INDICIA_FIELDS.forEach((field) => {
+      const { answerKey, countryKey, reasonKey } = field
+      const snapshotKey = getIndiciaCountrySnapshotKey(field)
       setValue(
         `indiciaCountriesDetails.${answerKey}`,
         syncedIndiciaCountriesDetails[answerKey],
