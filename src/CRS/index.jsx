@@ -14,6 +14,7 @@ import {
   CRS_INDICIA_FIELDS,
   getCrsIndiciaCountries,
   getMissingIndiciaFields,
+  normalizeInitialIndiciaDetails,
   syncIndiciaCountryDetails,
 } from './indicia'
 import { getUnamendedRejectedFields } from './rejectedFields'
@@ -146,10 +147,10 @@ const mapCrsDetailsToFormValues = (
   const jurisdictionFiledIncomeTaxReturnsPreviousYear =
     details?.jurisdictionFiledIncomeTaxReturnsPreviousYear ?? ''
   const indiciaCountriesDetails = syncIndiciaCountryDetails(
-    {
+    normalizeInitialIndiciaDetails({
       ...defaultValues.indiciaCountriesDetails,
       ...details?.indiciaCountriesDetails,
-    },
+    }),
     indiciaCountries,
   )
 

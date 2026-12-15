@@ -95,6 +95,25 @@ export const syncIndiciaCountryDetails = (
     return syncedDetails
 }
 
+// Some existing CRS records contain `false` before the user has answered the
+// indicia question. A false answer with a reason is a completed answer; an
+// empty reason means the question still needs to be presented.
+export const normalizeInitialIndiciaDetails = (indiciaCountriesDetails = {}) => {
+    const normalizedDetails = { ...indiciaCountriesDetails }
+
+    CRS_INDICIA_FIELDS.forEach(({ answerKey, reasonKey }) => {
+        const answer = normalizedDetails[answerKey]
+        const reason = normalizedDetails[reasonKey]
+        const hasReason = typeof reason === 'string' ? Boolean(reason.trim()) : Boolean(reason)
+
+        if (answer === false && !hasReason) {
+            normalizedDetails[answerKey] = null
+        }
+    })
+
+    return normalizedDetails
+}
+
 export const getMissingIndiciaFields = ({
     countryOfTaxResidence = [],
     indiciaCountries = {},
