@@ -169,8 +169,7 @@ export const getMappings = (details, state) => {
         ["Personal indicia", "personal", "personalIndicia", "personalIndiciaReasonForNotAdding"],
         ["Employment indicia", "employment", "employmentIndicia", "employmentIndiciaReasonForNotAdding"],
         ["Residential indicia", "residential", "residentialIndicia", "residentialIndiciaReasonForNotAdding"],
-        ["Telephone 1 indicia", "telephone1", "telephone1Indicia", "telephone1IndiciaReasonForNotAdding"],
-        ["Telephone 2 indicia", "telephone2", "telephone2Indicia", "telephone2IndiciaReasonForNotAdding"],
+        ["Telephone 1 indicia", "telephone1", "residentialMobileNumberIndicia", "residentialMobileNumberIndiciaReasonForNotAdding"],
     ]
 
     const indiciaCountries = crsSource.indiciaCountries

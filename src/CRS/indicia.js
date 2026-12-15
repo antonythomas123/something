@@ -29,17 +29,11 @@ export const CRS_INDICIA_FIELDS = [
         reasonKey: 'employmentIndiciaReasonForNotAdding',
     },
     {
-        answerKey: 'telephone1Indicia',
+        answerKey: 'residentialMobileNumberIndicia',
         countryKey: 'telephone1',
         fieldLabel: 'Telephone number (Mobile code 1)',
-        reasonKey: 'telephone1IndiciaReasonForNotAdding',
-    },
-    {
-        answerKey: 'telephone2Indicia',
-        countryKey: 'telephone2',
-        fieldLabel: 'Telephone number (Mobile code 2)',
-        reasonKey: 'telephone2IndiciaReasonForNotAdding',
-    },
+        reasonKey: 'residentialMobileNumberIndiciaReasonForNotAdding',
+    }
 ]
 
 export const getCrsIndiciaCountries = (kycDetails) => {

@@ -129,10 +129,8 @@ export const createCrsSchema = ({ indiciaCountries = {} } = {}) => {
             employmentIndiciaReasonForNotAdding: optionalString(),
             residentialIndicia: optionalBoolean(),
             residentialIndiciaReasonForNotAdding: optionalString(),
-            telephone1Indicia: optionalBoolean(),
-            telephone1IndiciaReasonForNotAdding: optionalString(),
-            telephone2Indicia: optionalBoolean(),
-            telephone2IndiciaReasonForNotAdding: optionalString(),
+            residentialMobileNumberIndicia: optionalBoolean(),
+            residentialMobileNumberIndiciaReasonForNotAdding: optionalString(),
         }),
     })
 

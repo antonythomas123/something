@@ -285,16 +285,19 @@ const CRS = () => {
       personalIndicia: null,
       personalIndiciaReasonForNotAdding: "",
       personalIndiciaCountry: "",
+
       employmentIndicia: null,
       employmentIndiciaReasonForNotAdding: "",
       employmentIndiciaCountry: "",
+
       residentialIndicia: null,
       residentialIndiciaReasonForNotAdding: '',
       residentialIndiciaCountry: '',
-      telephone1Indicia: null,
-      telephone1IndiciaReasonForNotAdding: '',
-      telephone1IndiciaCountry: '',
-      telephone2Indicia: null,
+
+      residentialMobileNumberIndicia: null,
+      residentialMobileNumberIndiciaReasonForNotAdding: '',
+      residentialMobileNumberCountry: "",
+
       telephone2IndiciaReasonForNotAdding: '',
       telephone2IndiciaCountry: '',
     }
