@@ -1,24 +1,37 @@
+const visuallyHidden = {
+    position: 'absolute',
+    opacity: 0,
+    width: 1,
+    height: 1,
+    margin: -1,
+    overflow: 'hidden',
+    clip: 'rect(0 0 0 0)',
+    whiteSpace: 'nowrap',
+}
+
 const CustomRadio = ({
     isChecked,
     onChange,
     name,
     value,
     disabled,
-    onBlur
+    onBlur,
+    ariaLabel,
 }) => {
     return (
-        <label>
+        <label style={{ cursor: disabled ? 'not-allowed' : 'pointer' }}>
             <input
                 type='radio'
                 name={name}
                 checked={isChecked}
-                style={{ display: 'none' }}
+                style={visuallyHidden}
                 onChange={onChange}
                 value={value}
                 disabled={disabled}
                 onBlur={onBlur}
+                aria-label={ariaLabel}
             />
-            <span style={styles.outerCircle}>
+            <span aria-hidden="true" style={styles.outerCircle}>
                 {isChecked && (
                     <span style={styles.innerCircle}></span>
                 )}
