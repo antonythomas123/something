@@ -3,6 +3,7 @@ import ResidencyRow from './components/ResidencyRow'
 import HighRiskQuestions from './components/HighRiskQuestions'
 import IndiciaQuestions from './components/IndiciaQuestions'
 import { Button } from '@mui/material'
+import CustomModal from '../components/CustomModal'
 import { yupResolver } from '@hookform/resolvers/yup'
 import { useFieldArray, useForm, useWatch } from 'react-hook-form'
 import { trackPromise } from 'react-promise-tracker'
@@ -236,7 +237,7 @@ const CRS = () => {
   const [investmentSchemeAnswers, setInvestmentSchemeAnswers] = useState({})
   const [initialCrsDetails, setInitialCrsDetails] = useState({})
   const [rejectedFields, setRejectedFields] = useState([])
-  const [showUnitedStatesMessage, setShowUnitedStatesMessage] = useState(false)
+  const [showUnitedStatesPopup, setShowUnitedStatesPopup] = useState(false)
   const indiciaSectionRef = useRef(null)
 
   const applicationId = kycDetails?.applicationDetails?.minorId ? kycDetails?.applicationDetails?.minorId : kycDetails?.applicationDetails?.appId
@@ -447,7 +448,7 @@ const CRS = () => {
 
   const appendCountryIfMissing = useCallback((countryCode) => {
     if (countryCode === UNITED_STATES_COUNTRY_CODE) {
-      setShowUnitedStatesMessage(true)
+      setShowUnitedStatesPopup(true)
       return false
     }
 
@@ -471,7 +472,6 @@ const CRS = () => {
         countryCode,
         { shouldDirty: true, shouldValidate: true },
       )
-      setShowUnitedStatesMessage(false)
       setShowMaxCountriesMessage(false)
       return true
     }
@@ -482,7 +482,6 @@ const CRS = () => {
     }
 
     setShowMaxCountriesMessage(false)
-    setShowUnitedStatesMessage(false)
     const newCountryIndex = fields.length
     append(createCountryResidence(countryCode))
     setValue(
@@ -674,6 +673,7 @@ const CRS = () => {
                 && item.countryOfTaxResidence === fallbackCountryCode
               )}
               onInvestmentSchemeChange={(answer) => handleInvestmentSchemeChange(item.id, answer)}
+              onUnitedStatesSelected={() => setShowUnitedStatesPopup(true)}
               rejectedFields={rejectedFields}
             />
           ))}
@@ -732,12 +732,6 @@ const CRS = () => {
           </div>
         )}
 
-        {showUnitedStatesMessage && (
-          <div style={{ color: 'red', background: '#FF7F7F', borderRadius: '8px', padding: '12px', marginBottom: '24px' }}>
-            {US_TAX_RESIDENCY_ERROR}
-          </div>
-        )}
-
         <Button
           variant="contained"
           type="submit"
@@ -753,6 +747,15 @@ const CRS = () => {
           {isSubmitting ? 'Generating CRS form...' : 'Review CRS Self certification form'}
         </Button>
       </div>
+
+      <CustomModal
+        open={showUnitedStatesPopup}
+        onClose={() => setShowUnitedStatesPopup(false)}
+        title="Unable to add country"
+        content={US_TAX_RESIDENCY_ERROR}
+        actionButtonText="Close"
+        onActionClick={() => setShowUnitedStatesPopup(false)}
+      />
 
     </div>
   )

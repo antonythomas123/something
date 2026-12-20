@@ -64,6 +64,7 @@ const CustomSelect = ({
     countryButtonText = "",
     isMultiSelect = false,
     restrictedCountry = "",
+    onRestrictedOptionClick = () => { },
     isFullScreen = false,
     isSearchEnabled = false,
     searchText = "",
@@ -123,6 +124,12 @@ const CustomSelect = ({
     }, [disabled, value])
 
     const handleOptionClick = useCallback((optionValue) => {
+        if (restrictedCountry && optionValue === restrictedCountry) {
+            closeDrawer()
+            onRestrictedOptionClick(optionValue)
+            return
+        }
+
         if (!isMultiSelect) {
             onChange({ target: { name, value: optionValue } })
             closeDrawer()
@@ -132,9 +139,15 @@ const CustomSelect = ({
         const current = Array.isArray(value) ? value : [];
         const updated = current.includes(optionValue) ? current.filter((item) => item !== optionValue) : [...current, optionValue]
         onChange({ target: { name, value: updated } })
-    }, [closeDrawer, isMultiSelect, name, onChange, value])
+    }, [closeDrawer, isMultiSelect, name, onChange, onRestrictedOptionClick, restrictedCountry, value])
 
     const handleCountrySelect = useCallback((countryValue) => {
+        if (restrictedCountry && countryValue === restrictedCountry) {
+            closeDrawer()
+            onRestrictedOptionClick(countryValue)
+            return
+        }
+
         setSelectedCountry((previous) => {
             if (!isMultiSelect) return countryValue
 
@@ -142,14 +155,18 @@ const CustomSelect = ({
 
             return current.includes(countryValue) ? current.filter((item) => item !== countryValue) : [...current, countryValue]
         })
-    }, [isMultiSelect])
+    }, [closeDrawer, isMultiSelect, onRestrictedOptionClick, restrictedCountry])
 
     const handleCountryConfirm = useCallback(() => {
-        onChange({ target: { name, value: selectedCountry } })
+        if (restrictedCountry && selectedCountry === restrictedCountry) {
+            closeDrawer()
+            onRestrictedOptionClick(selectedCountry)
+            return
+        }
 
-        if (restrictedCountry && selectedCountry === restrictedCountry) return
+        onChange({ target: { name, value: selectedCountry } })
         closeDrawer()
-    }, [closeDrawer, name, onChange, restrictedCountry, selectedCountry])
+    }, [closeDrawer, name, onChange, onRestrictedOptionClick, restrictedCountry, selectedCountry])
 
     const menuItems = useMemo(() => {
         if (isMultiSelect) return options || [];

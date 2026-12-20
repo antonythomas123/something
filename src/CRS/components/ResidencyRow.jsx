@@ -24,6 +24,7 @@ const ResidencyRow = ({
     initialCountryOfTaxResidence,
     isCountryLocked = false,
     onInvestmentSchemeChange,
+    onUnitedStatesSelected,
     rejectedFields = [],
 }) => {
     const UNITED_STATES_COUNTRY_CODE = 'US'
@@ -141,6 +142,8 @@ const ResidencyRow = ({
                 )}
                 isCountry={true}
                 isEditMode={true}
+                restrictedCountry={UNITED_STATES_COUNTRY_CODE}
+                onRestrictedOptionClick={onUnitedStatesSelected}
                 onChange={handleCountryChange}
             />
 
