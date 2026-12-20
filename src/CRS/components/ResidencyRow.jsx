@@ -10,6 +10,7 @@ import reasonForNotFillingData from '../../data/reasonsForNotFilling.json'
 import { AUTO_TIN_VALIDATIONS, DEFAULT_TIN_MAX_LENGTH } from '../../data/autoTinValidations'
 import { COUNTRIES_WITHOUT_TIN, DEFAULT_REASON_FOR_NO_TIN } from '../../data/countriesWithoutTin'
 import { getFieldError } from '../rejectedFields'
+import { US_TAX_RESIDENCY_ERROR } from '../../constants/constants'
 
 const ResidencyRow = ({
     index,
@@ -43,7 +44,7 @@ const ResidencyRow = ({
 
     const isUnitedStates = countryOfTaxResidenceCode === UNITED_STATES_COUNTRY_CODE
     const isHighRiskCountry = HIGH_RISK_COUNTRIES.includes(countryOfTaxResidenceCode)
-    const tinHasAutomaticValidation = Boolean(AUTO_TIN_VALIDATIONS[countryOfTaxResidenceCode])
+    const isAutoTinCountry = Boolean(AUTO_TIN_VALIDATIONS[countryOfTaxResidenceCode])
     const isCountryWithoutTin = COUNTRIES_WITHOUT_TIN.includes(countryOfTaxResidenceCode)
 
 
@@ -65,6 +66,30 @@ const ResidencyRow = ({
         }
     }, [base, isCountryWithoutTin, notApplicableTIN, reason, setValue])
 
+    useEffect(() => {
+        if (!isAutoTinCountry) return
+
+        if (notApplicableTIN) {
+            setValue(`${base}.tinNotAvailable`, false)
+        }
+
+        if (reason) {
+            setValue(`${base}.tinReason`, '')
+        }
+
+        setValue(`${base}.reasonBExplanation`, '')
+    }, [base, isAutoTinCountry, notApplicableTIN, reason, setValue])
+
+    useEffect(() => {
+        if (notApplicableTIN === true) return
+
+        if (reason) {
+            setValue(`${base}.tinReason`, '')
+        }
+
+        setValue(`${base}.reasonBExplanation`, '')
+    }, [base, notApplicableTIN, reason, setValue])
+
     const handleNotApplicableTINChange = (isNotApplicable) => {
         if (isNotApplicable) {
             setValue(`${base}.tin`, '')
@@ -72,6 +97,9 @@ const ResidencyRow = ({
             if (isCountryWithoutTin) {
                 setValue(`${base}.tinReason`, DEFAULT_REASON_FOR_NO_TIN)
             }
+        } else {
+            setValue(`${base}.tinReason`, '')
+            setValue(`${base}.reasonBExplanation`, '')
         }
         trigger(`${base}.tin`)
     }
@@ -106,56 +134,65 @@ const ResidencyRow = ({
                 options={availableCountries}
                 label="Country"
                 disabled={isCountryLocked}
-                error={getError('countryOfTaxResidence', rowErrors?.countryOfTaxResidence?.message)}
+                error={getError(
+                    'countryOfTaxResidence',
+                    rowErrors?.countryOfTaxResidence?.message
+                    || (isUnitedStates ? US_TAX_RESIDENCY_ERROR : ''),
+                )}
                 isCountry={true}
                 isEditMode={true}
                 onChange={handleCountryChange}
             />
 
-            <ControlledTextField
-                name={`${base}.tin`}
-                control={control}
-                label="Tax Identification number"
-                isEditMode={true}
-                disabled={isUnitedStates || notApplicableTIN}
-                maxLength={tinHasAutomaticValidation ? undefined : DEFAULT_TIN_MAX_LENGTH}
-                error={getError('tin', rowErrors?.tin?.message)}
-            />
-
-            <div style={{ display: 'flex', gap: '8px' }}>
-                <ControlledCheckbox
-                    name={`${base}.tinNotAvailable`}
-                    control={control}
-                    disabled={isUnitedStates}
-                    onChange={handleNotApplicableTINChange}
-                    error={getError('tinNotAvailable')}
-                />
-                <span style={{ color: getError('tinNotAvailable') ? '#D32F2F' : undefined }}>
-                    TIN is not applicable
-                </span>
-
-            </div>
-
-            <Collapse in={notApplicableTIN} timeout={250} mountOnEnter unmountOnExit>
-                <ControlledSelect
-                    name={`${base}.tinReason`}
-                    control={control}
-                    isEditMode={true}
-                    options={reasonForNotFillingData}
-                    label="Reason for not filling TIN number"
-                    error={getError('tinReason', rowErrors?.tinReason?.message)}
-                />
-            </Collapse>
-
-            <Collapse in={reason === "B"} timeout={250} mountOnEnter unmountOnExit>
+            {!notApplicableTIN && (
                 <ControlledTextField
-                    name={`${base}.reasonBExplanation`}
+                    name={`${base}.tin`}
                     control={control}
+                    label="Tax Identification number"
                     isEditMode={true}
-                    label="Explanation for reason B"
-                    error={getError('reasonBExplanation', rowErrors?.reasonBExplanation?.message)}
+                    disabled={isUnitedStates}
+                    maxLength={isAutoTinCountry ? undefined : DEFAULT_TIN_MAX_LENGTH}
+                    error={getError('tin', rowErrors?.tin?.message)}
                 />
-            </Collapse>
+            )}
+
+            {!isAutoTinCountry && (
+                <>
+                    <div style={{ display: 'flex', gap: '8px' }}>
+                        <ControlledCheckbox
+                            name={`${base}.tinNotAvailable`}
+                            control={control}
+                            onChange={handleNotApplicableTINChange}
+                            error={getError('tinNotAvailable')}
+                        />
+                        <span style={{ color: getError('tinNotAvailable') ? '#D32F2F' : undefined }}>
+                            TIN is not applicable
+                        </span>
+
+                    </div>
+
+                    <Collapse in={notApplicableTIN} timeout={250} mountOnEnter unmountOnExit>
+                        <ControlledSelect
+                            name={`${base}.tinReason`}
+                            control={control}
+                            isEditMode={true}
+                            options={reasonForNotFillingData}
+                            label="Reason for not filling TIN number"
+                            error={getError('tinReason', rowErrors?.tinReason?.message)}
+                        />
+                    </Collapse>
+
+                    <Collapse in={reason === "B"} timeout={250} mountOnEnter unmountOnExit>
+                        <ControlledTextField
+                            name={`${base}.reasonBExplanation`}
+                            control={control}
+                            isEditMode={true}
+                            label="Explanation for reason B"
+                            error={getError('reasonBExplanation', rowErrors?.reasonBExplanation?.message)}
+                        />
+                    </Collapse>
+                </>
+            )}
 
 
             <Collapse in={isHighRiskCountry} timeout={300} mountOnEnter unmountOnExit>

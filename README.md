@@ -90,3 +90,21 @@
     - For these countries he can choose from three reasons and he will see TIN number and the user himself clicks on TIN not applicable
     - In case the user completed a TIN, ensure to validate the TIN against the field validation rules.
     - If the user did not complete a TIN and selected the option "TIN Number not applicable", populate the "Reason for not filling TIN number" with drop down list with three options
+
+
+# User story 4
+
+## As a user, some updates on the CRS journey to be applied
+
+### Description
+- For Countries that automatically issue TIN, Reason A, B and C should not be permitted to be completed, the checkbox will be removed for countries that automatically issue TINs
+
+- For Countries that does not automatically issye TIN, Reason B can be enabled once the user click on the check box, the TIN number field will be removed
+
+- As a user, If I enter one high risk country (UAE or another) and then I enter another country (high risk or low risk), then field "Do you hold residence rights in any other jurisdiction(s)?" should not appear.
+    - So this means if the customer has one high risk country (UAE or another) the question will appear
+    - If the customer has one high risk country (UAE or another) and one low risk country the question will NOT appear
+    - If the customer has two high risk country the question will NOT appear.
+
+- As a user, if I try to enter US country in any of the CRS tax countries within any of the countries in CRS then an error message will appear indicating that if the customer wants to add this country then he needs to visit branch
+

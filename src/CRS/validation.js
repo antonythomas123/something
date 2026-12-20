@@ -1,6 +1,6 @@
 import * as yup from 'yup'
 import { AUTO_TIN_VALIDATIONS, DEFAULT_TIN_MAX_LENGTH } from '../data/autoTinValidations.js'
-import { HIGH_RISK_COUNTRIES } from '../constants/constants.js'
+import { HIGH_RISK_COUNTRIES, US_TAX_RESIDENCY_ERROR } from '../constants/constants.js'
 import { CRS_INDICIA_FIELDS, getIndiciaCountrySnapshotKey } from './indicia.js'
 
 
@@ -16,11 +16,14 @@ export const createCrsSchema = ({ indiciaCountries = {} } = {}) => {
     }).nullable().notRequired()
 
     const taxResidenciesSchema = yup.object({
-        countryOfTaxResidence: yup.string().required("Field cannot be empty"),
+        countryOfTaxResidence: yup.string()
+            .required("Field cannot be empty")
+            .notOneOf(['US'], US_TAX_RESIDENCY_ERROR),
         tinNotAvailable: optionalBoolean(),
         tin: optionalString().when(['countryOfTaxResidence', 'tinNotAvailable'], {
             is: (countryOfTaxResidence, tinNotAvailable) => (
-                countryOfTaxResidence !== 'US' && tinNotAvailable !== true
+                countryOfTaxResidence !== 'US'
+                && (Boolean(AUTO_TIN_VALIDATIONS[countryOfTaxResidence]) || tinNotAvailable !== true)
             ),
             then: (schema) => schema
                 .required("Field cannot be empty")
@@ -82,13 +85,17 @@ export const createCrsSchema = ({ indiciaCountries = {} } = {}) => {
         }),
         tinReason: optionalString().when(['countryOfTaxResidence', 'tinNotAvailable'], {
             is: (countryOfTaxResidence, tinNotAvailable) => (
-                countryOfTaxResidence !== 'US' && tinNotAvailable === true
+                countryOfTaxResidence !== 'US'
+                && !AUTO_TIN_VALIDATIONS[countryOfTaxResidence]
+                && tinNotAvailable === true
             ),
             then: (schema) => schema.required("Field cannot be empty"),
         }),
         reasonBExplanation: optionalString().when(['countryOfTaxResidence', 'tinReason'], {
             is: (countryOfTaxResidence, tinReason) => (
-                countryOfTaxResidence !== 'US' && tinReason === 'B'
+                countryOfTaxResidence !== 'US'
+                && !AUTO_TIN_VALIDATIONS[countryOfTaxResidence]
+                && tinReason === 'B'
             ),
             then: (schema) => schema.required("Field cannot be empty").max(180, "Field is too long"),
         }),
@@ -96,6 +103,30 @@ export const createCrsSchema = ({ indiciaCountries = {} } = {}) => {
             obtainedResidenceRightsByInvestmentScheme: optionalBoolean(),
         }),
     }).test(
+        'tin-not-applicable-only-for-non-auto-tin-countries',
+        'TIN is required for this country',
+        function validateTinAvailability(value) {
+            const isAutoTinCountry = Boolean(AUTO_TIN_VALIDATIONS[value?.countryOfTaxResidence])
+
+            if (!isAutoTinCountry || value?.tinNotAvailable !== true) return true
+
+            return this.createError({
+                path: `${this.path}.tinNotAvailable`,
+                message: 'TIN is required for this country',
+            })
+        },
+    ).test(
+        'tin-reason-only-after-checkbox',
+        'Select TIN is not applicable before providing a reason',
+        function validateTinReasonAvailability(value) {
+            if (!value?.tinReason || value?.tinNotAvailable === true) return true
+
+            return this.createError({
+                path: `${this.path}.tinReason`,
+                message: 'Select TIN is not applicable before providing a reason',
+            })
+        },
+    ).test(
         'investment-scheme-answer',
         'Field cannot be empty',
         function validateInvestmentSchemeAnswer(value) {
@@ -156,7 +187,11 @@ export const createCrsSchema = ({ indiciaCountries = {} } = {}) => {
                 }))
             }
 
-            if (highRiskResidencies.length < 2) {
+            const selectedCountryCount = countryOfTaxResidence.filter(
+                (residency) => Boolean(residency?.countryOfTaxResidence),
+            ).length
+
+            if (selectedCountryCount < 2) {
                 if (value?.holdsResidenceRightsInOtherJurisdiction !== true
                     && value?.holdsResidenceRightsInOtherJurisdiction !== false) {
                     requireField('holdsResidenceRightsInOtherJurisdiction')

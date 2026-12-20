@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { Collapse } from '@mui/material'
 import { useFormState, useWatch } from 'react-hook-form'
-import { HIGH_RISK_COUNTRIES } from '../../constants/constants'
 import { ControlledRadioGroup } from '../../components/CustomRadioGroup'
 import { ControlledSelect } from '../../components/CustomSelect'
 import { ControlledTextField } from '../../components/CustomTextField'
@@ -24,7 +23,6 @@ const HighRiskQuestions = ({
     countries,
     selectedCountryCodes,
     onAddCountry,
-    countryOfTaxResidence,
     hasInvestmentSchemeResidence,
     rejectedFields = [],
 }) => {
@@ -55,16 +53,13 @@ const HighRiskQuestions = ({
     })
     const previousSelectedCountryCodes = useRef(selectedCountryCodes)
     const previousHasInvestmentSchemeResidence = useRef(hasInvestmentSchemeResidence)
+    const selectedCountryCount = selectedCountryCodes?.length || 0
     const getError = (fieldPath, validationError) => getFieldError(
         fieldPath,
         rejectedFields,
         validationError,
         dirtyFields,
     )
-
-    const highRiskResidencies = (countryOfTaxResidence || []).filter((residency) => (
-        HIGH_RISK_COUNTRIES.includes(residency?.countryOfTaxResidence)
-    ))
 
     const otherResidenceCountryOptions = useMemo(
         () => countries || [],
@@ -156,6 +151,13 @@ const HighRiskQuestions = ({
     }, [hasInvestmentSchemeResidence, setValue])
 
     useEffect(() => {
+        if (selectedCountryCount < 2) return
+
+        setValue('holdsResidenceRightsInOtherJurisdiction', null)
+        setValue('otherResidenceRightsCountry', '')
+    }, [selectedCountryCount, setValue])
+
+    useEffect(() => {
         const removedCountryCodes = (previousSelectedCountryCodes.current || []).filter(
             (countryCode) => !selectedCountryCodes?.includes(countryCode),
         )
@@ -206,7 +208,7 @@ const HighRiskQuestions = ({
         return null
     }
 
-    const showAdditionalCountryQuestion = highRiskResidencies.length < 2
+    const showAdditionalCountryQuestion = selectedCountryCount < 2
     const spentMoreThan90DaysCountryIsAdditional = isAdditionalCountry(spentMoreThan90DaysCountry)
     const incomeTaxCountryIsAdditional = isAdditionalCountry(jurisdictionFiledIncomeTaxReturns)
 

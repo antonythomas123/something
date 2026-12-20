@@ -7,7 +7,7 @@ import { yupResolver } from '@hookform/resolvers/yup'
 import { useFieldArray, useForm, useWatch } from 'react-hook-form'
 import { trackPromise } from 'react-promise-tracker'
 import countriesData from '../data/countries.json'
-import { HIGH_RISK_COUNTRIES } from '../constants/constants'
+import { HIGH_RISK_COUNTRIES, US_TAX_RESIDENCY_ERROR } from '../constants/constants'
 import { createCrsSchema } from './validation'
 import { useStore } from '../providers/StateContext'
 import {
@@ -32,6 +32,7 @@ import {
 import { getChangedFields } from '../helpers/getChangedFields'
 
 const MAX_COUNTRIES = 5
+const UNITED_STATES_COUNTRY_CODE = 'US'
 
 const initialCountryResidence = {
   countryOfTaxResidence: "",
@@ -235,6 +236,7 @@ const CRS = () => {
   const [investmentSchemeAnswers, setInvestmentSchemeAnswers] = useState({})
   const [initialCrsDetails, setInitialCrsDetails] = useState({})
   const [rejectedFields, setRejectedFields] = useState([])
+  const [showUnitedStatesMessage, setShowUnitedStatesMessage] = useState(false)
   const indiciaSectionRef = useRef(null)
 
   const applicationId = kycDetails?.applicationDetails?.minorId ? kycDetails?.applicationDetails?.minorId : kycDetails?.applicationDetails?.appId
@@ -444,6 +446,11 @@ const CRS = () => {
   }, [append, fields.length])
 
   const appendCountryIfMissing = useCallback((countryCode) => {
+    if (countryCode === UNITED_STATES_COUNTRY_CODE) {
+      setShowUnitedStatesMessage(true)
+      return false
+    }
+
     if (
       !countryCode
       || countryOfTaxResidence.some((residency) => residency?.countryOfTaxResidence === countryCode)
@@ -464,6 +471,7 @@ const CRS = () => {
         countryCode,
         { shouldDirty: true, shouldValidate: true },
       )
+      setShowUnitedStatesMessage(false)
       setShowMaxCountriesMessage(false)
       return true
     }
@@ -474,6 +482,7 @@ const CRS = () => {
     }
 
     setShowMaxCountriesMessage(false)
+    setShowUnitedStatesMessage(false)
     const newCountryIndex = fields.length
     append(createCountryResidence(countryCode))
     setValue(
@@ -681,7 +690,6 @@ const CRS = () => {
             countries={countries}
             selectedCountryCodes={taxResidenceCodes}
             onAddCountry={appendCountryIfMissing}
-            countryOfTaxResidence={countryOfTaxResidence}
             hasInvestmentSchemeResidence={hasInvestmentSchemeResidence}
             rejectedFields={rejectedFields}
           />
@@ -721,6 +729,12 @@ const CRS = () => {
         {showMaxCountriesMessage && (
           <div style={{ color: 'red', background: '#FF7F7F', borderRadius: '8px', padding: '12px', marginBottom: '24px' }}>
             Only five countries can be added as Country(ies) of Tax Residence
+          </div>
+        )}
+
+        {showUnitedStatesMessage && (
+          <div style={{ color: 'red', background: '#FF7F7F', borderRadius: '8px', padding: '12px', marginBottom: '24px' }}>
+            {US_TAX_RESIDENCY_ERROR}
           </div>
         )}
 
