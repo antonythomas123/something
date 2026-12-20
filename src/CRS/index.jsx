@@ -586,6 +586,7 @@ const CRS = () => {
         const currentIndiciaCountries = indiciaCountriesRef.current
         setRejectedFields(getRejectedFields(crsDetails))
         const taxResidencies = getTaxResidencies(crsDetails)
+        const personalCountry = currentIndiciaCountries.personal;
         const addFallbackCountry = shouldAddFallbackCountry(
           taxResidencies,
           currentIndiciaCountries.personal,
@@ -598,7 +599,14 @@ const CRS = () => {
           currentIndiciaCountries,
         ))
         setFallbackCountryCode(
-          addFallbackCountry ? currentIndiciaCountries.personal : '',
+          personalCountry && (
+            addFallbackCountry ||
+            taxResidencies.some(
+              (residency) => residency?.countryOfTaxResidence === personalCountry
+            )
+          )
+            ? personalCountry
+            : ""
         )
         setInitialCrsDetails(mapCrsDetailsToPostPayload(crsDetails))
       } catch (error) {
