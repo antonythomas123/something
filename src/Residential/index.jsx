@@ -1,4 +1,4 @@
-import { useCallback, useReducer, useState } from 'react'
+import { useCallback, useReducer, useRef, useState } from 'react'
 import { Button } from '@mui/material'
 import ChooseDocMethods from '../components/ChooseDocMethods'
 import Header from '../components/Header'
@@ -24,11 +24,7 @@ const getResidentialAddress = (kycDetails) => {
   }
 }
 
-const getAddressFieldValue = (address, field) => (
-  field === 'streetName'
-    ? address?.streetName ?? address?.steetName
-    : address?.[field]
-)
+const getAddressFieldValue = (address, field) => address?.[field]
 
 const hasAddressChanged = (previousAddress, nextAddress) => ADDRESS_FIELDS.some(
   (field) => getAddressFieldValue(previousAddress, field) !== getAddressFieldValue(nextAddress, field),
@@ -36,6 +32,12 @@ const hasAddressChanged = (previousAddress, nextAddress) => ADDRESS_FIELDS.some(
 
 const Residential = ({ validator }) => {
   const { kycDetails } = useStore()
+
+  const initialAllValuesEmpty = useRef(allValuesEmpty)
+
+  let allowedAppStatus = kycDetails?.applicationDetails?.status == "INITIATED";
+
+  const [_forceUpdate, forceUpdate] = useState(0)
   const [residentialAddress, setResidentialAddress] = useState(() => getResidentialAddress(kycDetails))
   const [currentStep, setCurrentStep] = useState(STEPS.RESIDENCY_DETAILS)
   const [selectedAddressOption, setSelectedAddressOption] = useState('')
@@ -48,6 +50,38 @@ const Residential = ({ validator }) => {
       block: 'center',
     })
   }, [])
+
+  const handleClearChanges = () => {
+    validator.current.purgeFields();
+    validator.current.hideMessages();
+    forceUpdate(_forceUpdate + 1)
+
+    if(initialAllValuesEmpty.current === true && allowedAppStatus) {
+      //navigate
+    }
+  }
+
+  const handleBack = (type) => {
+    validator.current.purgeFields();
+    validator.current.hideMessages();
+
+    forceUpdate(_forceUpdate + 1)
+
+    if (allValuesEmpty && allowedAppStatus) {
+      //navigation
+    } else {
+      
+      if(type === "close") {
+        handleClearChanges()
+      } else if(type === "discardClose") {
+        if(currentStep === STEPS.MAP_VIEW) {
+          setCurrentStep(STEPS.RESIDENCY_DETAILS)
+          return
+        }
+      }
+    }
+
+  }
 
   const handleSave = useCallback(() => {
     const savedAddress = getResidentialAddress(kycDetails)
@@ -82,6 +116,13 @@ const Residential = ({ validator }) => {
     }
   }
 
+  let allValuesEmpty =
+    !residentialAddress?.buildingNumber &&
+    !residentialAddress?.streetName &&
+    !residentialAddress?.communityDistrict &&
+    !residentialAddress?.cityTown &&
+    !residentialAddress?.country
+
   return (
     <Scaffold
       headerHeight={10}
@@ -89,6 +130,7 @@ const Residential = ({ validator }) => {
       Header={
         <Header
           icon={currentStep === STEPS.RESIDENCY_DETAILS || currentStep === STEPS.PROOF_OF_ADDRESS ? 'close' : 'back'}
+          onClick={() => handleBack(editMode ? "discardClose" : "back")}
         />
       }
       Footer={
@@ -102,9 +144,7 @@ const Residential = ({ validator }) => {
     >
       {currentStep === STEPS.RESIDENCY_DETAILS && (
         <ResidencyDetailsEdit
-          address={residentialAddress}
-          countries={kycDetails?.countriesLookup}
-          onChange={setResidentialAddress}
+          forceUpdate={forceUpdate}
         />
       )}
 
