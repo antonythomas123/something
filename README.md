@@ -108,3 +108,4 @@
 
 - As a user, if I try to enter US country in any of the CRS tax countries within any of the countries in CRS then an error message will appear indicating that if the customer wants to add this country then he needs to visit branch
 
+- As a user, I should be able to delete all countries except for the first country should be taken from "country of residency" in personal details section and it should be disabled

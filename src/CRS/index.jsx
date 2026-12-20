@@ -79,6 +79,26 @@ const shouldAddFallbackCountry = (taxResidencies, fallbackCountryCode) => {
   return !hasFallbackCountry && savedCountryCount < MAX_COUNTRIES
 }
 
+const putFallbackCountryFirst = (taxResidencies, fallbackCountryCode) => {
+  if (!fallbackCountryCode) {
+    return taxResidencies
+  }
+
+  const fallbackCountryIndex = taxResidencies.findIndex(
+    (residency) => residency?.countryOfTaxResidence === fallbackCountryCode,
+  )
+
+  if (fallbackCountryIndex <= 0) {
+    return taxResidencies
+  }
+
+  return [
+    taxResidencies[fallbackCountryIndex],
+    ...taxResidencies.slice(0, fallbackCountryIndex),
+    ...taxResidencies.slice(fallbackCountryIndex + 1),
+  ]
+}
+
 const deriveCountryResidenceAnswer = (countryCode, countryOfTaxResidence) => {
   if (!countryCode) {
     return null
@@ -140,11 +160,15 @@ const mapCrsDetailsToFormValues = (
       ...taxResidencies[0]?.investmentSchemeQuestions,
     },
   }
+  const orderedTaxResidencies = putFallbackCountryFirst(
+    mappedTaxResidencies,
+    fallbackCountryCode,
+  )
   const storedTaxResidencies = !hasRetrievedTaxResidencyCountry
     ? [fallbackResidency]
     : addFallbackCountry
       ? [createCountryResidence(fallbackCountryCode), ...mappedTaxResidencies]
-      : mappedTaxResidencies
+      : orderedTaxResidencies
 
   const spentMoreThan90DaysCountry = details?.spentMoreThan90DaysCountry ?? ''
   const jurisdictionFiledIncomeTaxReturnsPreviousYear =
@@ -658,20 +682,12 @@ const CRS = () => {
               control={control}
               setValue={setValue}
               trigger={trigger}
-              canRemove={fields.length > 1 && !(
-                fallbackCountryCode
-                && index === 0
-                && item.countryOfTaxResidence === fallbackCountryCode
-              )}
+              canRemove={index > 0}
               onRemove={remove}
               countries={countries}
               selectedCountryCodes={taxResidenceCodes}
               initialCountryOfTaxResidence={item.countryOfTaxResidence}
-              isCountryLocked={Boolean(
-                fallbackCountryCode
-                && index === 0
-                && item.countryOfTaxResidence === fallbackCountryCode
-              )}
+              isCountryLocked={Boolean(fallbackCountryCode && index === 0)}
               onInvestmentSchemeChange={(answer) => handleInvestmentSchemeChange(item.id, answer)}
               onUnitedStatesSelected={() => setShowUnitedStatesPopup(true)}
               rejectedFields={rejectedFields}
