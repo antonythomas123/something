@@ -79,6 +79,23 @@ const shouldAddFallbackCountry = (taxResidencies, fallbackCountryCode) => {
   return !hasFallbackCountry && savedCountryCount < MAX_COUNTRIES
 }
 
+const shouldReplaceLastCountry = (taxResidencies, fallbackCountryCode) => {
+  if (!fallbackCountryCode) {
+    return false
+  }
+
+  const hasFallbackCountry = taxResidencies.some(
+    (residency) => residency?.countryOfTaxResidence === fallbackCountryCode,
+  )
+  const savedCountryCount = taxResidencies.filter(
+    (residency) => Boolean(residency?.countryOfTaxResidence),
+  ).length
+
+  return !hasFallbackCountry
+    && savedCountryCount >= MAX_COUNTRIES
+    && taxResidencies.length >= MAX_COUNTRIES
+}
+
 const putFallbackCountryFirst = (taxResidencies, fallbackCountryCode) => {
   if (!fallbackCountryCode) {
     return taxResidencies
@@ -151,6 +168,7 @@ const mapCrsDetailsToFormValues = (
     },
   }))
   const addFallbackCountry = shouldAddFallbackCountry(taxResidencies, fallbackCountryCode)
+  const replaceLastCountry = shouldReplaceLastCountry(taxResidencies, fallbackCountryCode)
   const fallbackResidency = {
     ...createCountryResidence(fallbackCountryCode),
     ...(taxResidencies[0] || {}),
@@ -168,6 +186,8 @@ const mapCrsDetailsToFormValues = (
     ? [fallbackResidency]
     : addFallbackCountry
       ? [createCountryResidence(fallbackCountryCode), ...mappedTaxResidencies]
+      : replaceLastCountry
+        ? [createCountryResidence(fallbackCountryCode), ...mappedTaxResidencies.slice(0, -1)]
       : orderedTaxResidencies
 
   const spentMoreThan90DaysCountry = details?.spentMoreThan90DaysCountry ?? ''
@@ -617,12 +637,7 @@ const CRS = () => {
         const crsDetails = response?.data ?? response
         const currentIndiciaCountries = indiciaCountriesRef.current
         setRejectedFields(getRejectedFields(crsDetails))
-        const taxResidencies = getTaxResidencies(crsDetails)
         const personalCountry = currentIndiciaCountries.personal;
-        const addFallbackCountry = shouldAddFallbackCountry(
-          taxResidencies,
-          currentIndiciaCountries.personal,
-        )
 
         reset(mapCrsDetailsToFormValues(
           crsDetails,
@@ -630,16 +645,7 @@ const CRS = () => {
           currentIndiciaCountries.personal,
           currentIndiciaCountries,
         ))
-        setFallbackCountryCode(
-          personalCountry && (
-            addFallbackCountry ||
-            taxResidencies.some(
-              (residency) => residency?.countryOfTaxResidence === personalCountry
-            )
-          )
-            ? personalCountry
-            : ""
-        )
+        setFallbackCountryCode(personalCountry || "")
         setInitialCrsDetails(mapCrsDetailsToPostPayload(crsDetails))
       } catch (error) {
         console.log(error)
