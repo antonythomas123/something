@@ -4,7 +4,7 @@ import { HIGH_RISK_COUNTRIES, US_TAX_RESIDENCY_ERROR } from '../constants/consta
 import { CRS_INDICIA_FIELDS, getIndiciaCountrySnapshotKey } from './indicia.js'
 
 
-export const createCrsSchema = ({ indiciaCountries = {} } = {}) => {
+export const createCrsSchema = ({ indiciaCountries = {}, w9Signed = false } = {}) => {
     const optionalString = () => yup.string().nullable().notRequired()
     const optionalBoolean = () => yup.boolean().nullable().notRequired()
     const optionalReason = () => yup.object({
@@ -16,14 +16,23 @@ export const createCrsSchema = ({ indiciaCountries = {} } = {}) => {
     }).nullable().notRequired()
 
     const taxResidenciesSchema = yup.object({
-        countryOfTaxResidence: yup.string()
-            .required("Field cannot be empty")
-            .notOneOf(['US'], US_TAX_RESIDENCY_ERROR),
+        countryOfTaxResidence: w9Signed
+            ? yup.string().required("Field cannot be empty")
+            : yup.string()
+                .required("Field cannot be empty")
+                .notOneOf(['US'], US_TAX_RESIDENCY_ERROR),
         tinNotAvailable: optionalBoolean(),
         tin: optionalString().when(['countryOfTaxResidence', 'tinNotAvailable'], {
             is: (countryOfTaxResidence, tinNotAvailable) => (
-                countryOfTaxResidence !== 'US'
-                && (Boolean(AUTO_TIN_VALIDATIONS[countryOfTaxResidence]) || tinNotAvailable !== true)
+                (
+                    countryOfTaxResidence === 'US'
+                    && w9Signed
+                    && tinNotAvailable !== true
+                )
+                || (
+                    countryOfTaxResidence !== 'US'
+                    && (Boolean(AUTO_TIN_VALIDATIONS[countryOfTaxResidence]) || tinNotAvailable !== true)
+                )
             ),
             then: (schema) => schema
                 .required("Field cannot be empty")
@@ -33,6 +42,8 @@ export const createCrsSchema = ({ indiciaCountries = {} } = {}) => {
                     return this.createError({ message: "Invalid TIN" })
                 })
                 .test('tin-characters', function validateTinCharacters(value) {
+                    if (w9Signed && this.parent?.countryOfTaxResidence === 'US') return true
+
                     const rule = AUTO_TIN_VALIDATIONS[this.parent?.countryOfTaxResidence]
                     if (!value) return true
 
@@ -58,6 +69,8 @@ export const createCrsSchema = ({ indiciaCountries = {} } = {}) => {
                     return /^[0-9]+$/.test(value) || this.createError({ message: "It must contain only numbers" })
                 })
                 .test('tin-length', function validateTinLength(value) {
+                    if (w9Signed && this.parent?.countryOfTaxResidence === 'US') return true
+
                     const rule = AUTO_TIN_VALIDATIONS[this.parent?.countryOfTaxResidence]
                     if (!value) return true
 

@@ -34,6 +34,7 @@ import { getChangedFields } from '../helpers/getChangedFields'
 
 const MAX_COUNTRIES = 5
 const UNITED_STATES_COUNTRY_CODE = 'US'
+const W9_SIGNED_VALUE = 'YES'
 
 const initialCountryResidence = {
   countryOfTaxResidence: "",
@@ -53,6 +54,61 @@ const createCountryResidence = (countryCode = '') => ({
   },
   countryOfTaxResidence: countryCode,
 })
+
+const createW9CountryResidence = (socialSecurityNumber = '') => ({
+  ...createCountryResidence(UNITED_STATES_COUNTRY_CODE),
+  tin: socialSecurityNumber,
+})
+
+const getFatcaW9Details = (kycDetails) => {
+  const fatcaDetails = kycDetails?.fatcaDetails || {}
+  const w9Details = fatcaDetails?.w9Details || fatcaDetails
+  const w9Sign = w9Details?.w9Sign ?? fatcaDetails?.w9Sign
+  const socialSecurityNumber =
+    w9Details?.socialSecurityNumber
+    ?? w9Details?.socialSecurityNo
+    ?? w9Details?.ssn
+    ?? w9Details?.taxIdentificationNumber
+    ?? fatcaDetails?.socialSecurityNumber
+    ?? fatcaDetails?.socialSecurityNo
+    ?? fatcaDetails?.ssn
+    ?? fatcaDetails?.taxIdentificationNumber
+    ?? kycDetails?.personalInformation?.personalDetails?.socialSecurityNumber
+    ?? ''
+
+  return {
+    isW9Signed: w9Sign === true || String(w9Sign ?? '').toUpperCase() === W9_SIGNED_VALUE,
+    socialSecurityNumber,
+  }
+}
+
+const applyW9TaxResidency = (taxResidencies, isW9Signed, socialSecurityNumber) => {
+  if (!isW9Signed) {
+    return taxResidencies
+  }
+
+  const usResidencyIndex = taxResidencies.findIndex(
+    (residency) => residency?.countryOfTaxResidence === UNITED_STATES_COUNTRY_CODE,
+  )
+
+  if (usResidencyIndex === -1) {
+    return [...taxResidencies, createW9CountryResidence(socialSecurityNumber)]
+  }
+
+  return taxResidencies.map((residency, index) => {
+    if (index !== usResidencyIndex) {
+      return residency
+    }
+
+    return {
+      ...residency,
+      tin: socialSecurityNumber || residency?.tin || '',
+      tinNotAvailable: false,
+      tinReason: '',
+      reasonBExplanation: '',
+    }
+  })
+}
 
 const getTaxResidencies = (crsDetails) => {
   const details = unwrapCrsDetails(crsDetails)
@@ -153,6 +209,8 @@ const mapCrsDetailsToFormValues = (
   defaultValues,
   fallbackCountryCode = '',
   indiciaCountries = {},
+  isW9Signed = false,
+  socialSecurityNumber = '',
 ) => {
   const details = unwrapCrsDetails(crsDetails)
   const taxResidencies = getTaxResidencies(details)
@@ -189,6 +247,11 @@ const mapCrsDetailsToFormValues = (
       : replaceLastCountry
         ? [createCountryResidence(fallbackCountryCode), ...mappedTaxResidencies.slice(0, -1)]
       : orderedTaxResidencies
+  const resolvedTaxResidencies = applyW9TaxResidency(
+    storedTaxResidencies,
+    isW9Signed,
+    socialSecurityNumber,
+  )
 
   const spentMoreThan90DaysCountry = details?.spentMoreThan90DaysCountry ?? ''
   const jurisdictionFiledIncomeTaxReturnsPreviousYear =
@@ -199,12 +262,12 @@ const mapCrsDetailsToFormValues = (
       ...details?.indiciaCountriesDetails,
     }),
     indiciaCountries,
-    storedTaxResidencies,
+    resolvedTaxResidencies,
   )
 
   return {
     ...defaultValues,
-    countryOfTaxResidence: storedTaxResidencies,
+    countryOfTaxResidence: resolvedTaxResidencies,
     holdsResidenceRightsInOtherJurisdiction:
       details?.holdsResidenceRightsInOtherJurisdiction
       ?? defaultValues.holdsResidenceRightsInOtherJurisdiction,
@@ -217,7 +280,7 @@ const mapCrsDetailsToFormValues = (
     // These fields are not returned by the API. If the dependent country is
     // already in taxResidencies, it was added; otherwise it was not added.
     add90DaysJurisidictionCountryAsCountryOfTaxResidence:
-      deriveCountryResidenceAnswer(spentMoreThan90DaysCountry, storedTaxResidencies),
+      deriveCountryResidenceAnswer(spentMoreThan90DaysCountry, resolvedTaxResidencies),
     reasonForNotAdding90DaysJurisdictionCountryAsCountryOfTaxResidence:
       details?.reasonForNotAdding90DaysJurisdictionCountryAsCountryOfTaxResidence
       ?? defaultValues.reasonForNotAdding90DaysJurisdictionCountryAsCountryOfTaxResidence,
@@ -225,7 +288,7 @@ const mapCrsDetailsToFormValues = (
     addPreviousPersonalIncomeTaxJurisdictionCountryAsCountryOfTaxResidence:
       deriveCountryResidenceAnswer(
         jurisdictionFiledIncomeTaxReturnsPreviousYear,
-        storedTaxResidencies,
+        resolvedTaxResidencies,
       ),
     reasonForNotAddingPreviousPersonalIncomeTaxJurisdictionCountryAsCountryOfTaxResidence:
       details?.reasonForNotAddingPreviousPersonalIncomeTaxJurisdictionCountryAsCountryOfTaxResidence
@@ -295,6 +358,10 @@ const CRS = () => {
     () => getCrsIndiciaCountries(kycDetails),
     [kycDetails],
   )
+  const { isW9Signed, socialSecurityNumber } = useMemo(
+    () => getFatcaW9Details(kycDetails),
+    [kycDetails],
+  )
   const indiciaCountriesRef = useRef(indiciaCountries)
 
   useEffect(() => {
@@ -306,15 +373,29 @@ const CRS = () => {
   )
 
   const crsSchema = useMemo(
-    () => createCrsSchema({ indiciaCountries, validateIndicia }),
-    [indiciaCountries, validateIndicia],
+    () => createCrsSchema({ indiciaCountries, validateIndicia, w9Signed: isW9Signed }),
+    [indiciaCountries, isW9Signed, validateIndicia],
   )
 
   const resolver = useMemo(() => yupResolver(crsSchema), [crsSchema])
 
 
+  const defaultTaxResidencies = useMemo(() => {
+    const personalResidency = createCountryResidence(indiciaCountries.personal)
+
+    if (isW9Signed && indiciaCountries.personal === UNITED_STATES_COUNTRY_CODE) {
+      personalResidency.tin = socialSecurityNumber
+    }
+
+    if (isW9Signed && indiciaCountries.personal !== UNITED_STATES_COUNTRY_CODE) {
+      return [personalResidency, createW9CountryResidence(socialSecurityNumber)]
+    }
+
+    return [personalResidency]
+  }, [indiciaCountries.personal, isW9Signed, socialSecurityNumber])
+
   const defaultValues = useMemo(() => ({
-    countryOfTaxResidence: [createCountryResidence(indiciaCountries.personal)],
+    countryOfTaxResidence: defaultTaxResidencies,
     holdsResidenceRightsInOtherJurisdiction: null,
     otherResidenceRightsCountry: "",
     spentMoreThan90DaysInOtherJurisdictionLastYear: null,
@@ -350,7 +431,7 @@ const CRS = () => {
       telephone2IndiciaReasonForNotAdding: '',
       telephone2IndiciaCountry: '',
     }
-  }), [indiciaCountries.personal])
+  }), [defaultTaxResidencies])
 
   const {
     control,
@@ -644,6 +725,8 @@ const CRS = () => {
           defaultValues,
           currentIndiciaCountries.personal,
           currentIndiciaCountries,
+          isW9Signed,
+          socialSecurityNumber,
         ))
         setFallbackCountryCode(personalCountry || "")
         setInitialCrsDetails(mapCrsDetailsToPostPayload(crsDetails))
@@ -657,7 +740,15 @@ const CRS = () => {
     return () => {
       isMounted = false
     }
-  }, [applicationId, defaultValues, getCrsDetailsForApplication, indiciaCountries.personal, reset])
+  }, [
+    applicationId,
+    defaultValues,
+    getCrsDetailsForApplication,
+    indiciaCountries.personal,
+    isW9Signed,
+    reset,
+    socialSecurityNumber,
+  ])
 
   return (
     <div
@@ -694,6 +785,10 @@ const CRS = () => {
               selectedCountryCodes={taxResidenceCodes}
               initialCountryOfTaxResidence={item.countryOfTaxResidence}
               isCountryLocked={Boolean(fallbackCountryCode && index === 0)}
+              isW9TaxResidency={Boolean(
+                isW9Signed
+                && item.countryOfTaxResidence === UNITED_STATES_COUNTRY_CODE
+              )}
               onInvestmentSchemeChange={(answer) => handleInvestmentSchemeChange(item.id, answer)}
               onUnitedStatesSelected={() => setShowUnitedStatesPopup(true)}
               rejectedFields={rejectedFields}

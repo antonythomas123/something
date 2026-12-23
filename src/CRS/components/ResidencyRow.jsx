@@ -23,6 +23,7 @@ const ResidencyRow = ({
     selectedCountryCodes,
     initialCountryOfTaxResidence,
     isCountryLocked = false,
+    isW9TaxResidency = false,
     onInvestmentSchemeChange,
     onUnitedStatesSelected,
     rejectedFields = [],
@@ -44,6 +45,7 @@ const ResidencyRow = ({
     )
 
     const isUnitedStates = countryOfTaxResidenceCode === UNITED_STATES_COUNTRY_CODE
+    const isW9UsTaxResidency = isW9TaxResidency && isUnitedStates
     const isHighRiskCountry = HIGH_RISK_COUNTRIES.includes(countryOfTaxResidenceCode)
     const isAutoTinCountry = Boolean(AUTO_TIN_VALIDATIONS[countryOfTaxResidenceCode])
     const isCountryWithoutTin = COUNTRIES_WITHOUT_TIN.includes(countryOfTaxResidenceCode)
@@ -159,7 +161,7 @@ const ResidencyRow = ({
                 />
             )}
 
-            {!isAutoTinCountry && (
+            {!isAutoTinCountry && !isW9UsTaxResidency && (
                 <>
                     <div style={{ display: 'flex', gap: '8px' }}>
                         <ControlledCheckbox

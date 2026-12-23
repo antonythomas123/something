@@ -28,6 +28,9 @@ const StateProvider = ({ children }) => {
                 mobileCode1: "971",
                 mobileCode2: "971"
             }
+        },
+        fatcaDetails: {
+            w9Sign: "Yes"
         }
     })
     return (
