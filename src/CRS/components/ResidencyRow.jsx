@@ -140,7 +140,7 @@ const ResidencyRow = ({
                 error={getError(
                     'countryOfTaxResidence',
                     rowErrors?.countryOfTaxResidence?.message
-                    || (isUnitedStates ? US_TAX_RESIDENCY_ERROR : ''),
+                    || (isUnitedStates && !isW9UsTaxResidency ? US_TAX_RESIDENCY_ERROR : ''),
                 )}
                 isCountry={true}
                 isEditMode={true}

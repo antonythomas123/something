@@ -779,7 +779,10 @@ const CRS = () => {
               control={control}
               setValue={setValue}
               trigger={trigger}
-              canRemove={index > 0}
+              canRemove={index > 0 && !(
+                isW9Signed
+                && item.countryOfTaxResidence === UNITED_STATES_COUNTRY_CODE
+              )}
               onRemove={remove}
               countries={countries}
               selectedCountryCodes={taxResidenceCodes}
